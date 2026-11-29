@@ -73,7 +73,11 @@ export default function LineSettingsPage() {
       <h2 className="brand">テストは個人宛、本番は運営グループへ</h2><label>定時通知の担当アプリ<select className="select" value={settings.schedulerOwner??'schedule'} onChange={e=>update({schedulerOwner:e.target.value as 'schedule'|'finance'})}><option value="schedule">旧スケジュール管理</option><option value="finance">基幹システム</option></select></label>
       <p style={{ lineHeight: 1.8 }}>朝の変更通知はテストモードでは送信しません。「個人宛にテスト送信」は、モードにかかわらず指定した個人宛にだけサンプルを送り、実際の変更履歴は通知済みにしません。</p>
       <p style={{ lineHeight: 1.8 }}>「実際の変更を個人宛にテスト送信」では、前回のテスト以降の差分をキャスト別・稽古日順に送ります。同じ稽古日の修正は最終結果にまとめ、元に戻した変更は省きます。初回は未通知分を対象とし、本番通知の対象は残ります。</p>
-      {!connected && !loading && <p className="error-msg">LINE連携の初期設定が完了していません。通知先登録と送信は設定完了後にご利用いただけます。</p>}
+      {!loading && (settings.schedulerOwner??'schedule')==='schedule' && <div role="status" style={{background:'#edf2ff',color:'#33476b',padding:16,borderRadius:12,lineHeight:1.8}}>
+        自動通知は「旧スケジュール管理」から配信する設定です。この画面の接続状態は基幹システム側のもので、自動通知の停止を示すものではありません。
+        {!connected&&<><br/>基幹システムからのテスト送信は未設定のため利用できません。公演別の稽古案内設定とは別の設定です。</>}
+      </div>}
+      {!connected && !loading && settings.schedulerOwner==='finance' && <p className="error-msg">配信担当の基幹システムでLINE接続設定が完了していません。管理者に接続設定をご確認ください。</p>}
       <details style={{ margin: '20px 0' }} open>
         <summary style={{ fontWeight: 700 }}>通知先の登録方法</summary>
         <ol style={{ lineHeight: 1.9, paddingLeft: 24 }}>
