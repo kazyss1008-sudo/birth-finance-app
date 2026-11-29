@@ -3,11 +3,13 @@ import {useEffect,useState,useCallback} from 'react';
 import {Shell} from './Shell';
 import {CastAccounts} from './CastAccounts';
 import {TicketSettings} from './TicketSettings';
+import {RehearsalNoticeSettings} from './RehearsalNoticeSettings';
+import {RehearsalVenues} from './RehearsalVenues';
 import {RehearsalMaster} from './RehearsalMaster';
 import FinanceManager from './FinanceManager';
 import {type TicketPerformance} from './TicketForm';
 import styles from './Tickets.module.css';
-const sections=[['performance','公演・販売設定'],['casts','キャスト'],['back','バックルール'],['goods','グッズ'],['rehearsals','稽古日程'],['common','共通設定']] as const;
+const sections=[['performance','公演・販売設定'],['casts','キャスト'],['back','バックルール'],['goods','グッズ'],['rehearsals','稽古日程'],['venues','稽古場'],['rehearsal-notice','稽古案内LINE'],['common','共通設定']] as const;
 export default function MasterManager({id}:{id:string}){
  const [visited,setVisited]=useState<string[]>(['performance']);
  const [p,setP]=useState<TicketPerformance|null>(null),[error,setError]=useState(''),[section,setSection]=useState('performance');
@@ -18,7 +20,9 @@ export default function MasterManager({id}:{id:string}){
  {panel==='casts'&&<div className="card"><CastAccounts performanceId={id}/></div>}
  {panel==='back'&&<FinanceManager masterTab="バック"/>}
  {panel==='goods'&&<FinanceManager masterTab="グッズ"/>}
- {panel==='rehearsals'&&<RehearsalMaster id={id}/>}
- {panel==='common'&&<div className="card"><h2>共通設定</h2><div className={styles.masterLinks}><a href={`/performances/${id}/master/users`}>ユーザー管理</a><a href={`/performances/${id}/master/expense-categories`}>経費カテゴリ</a><a href={`/performances/${id}/master/line-settings`}>LINE通知設定</a><a href="/master">全公演のマスタ・公演作成</a></div></div>}
+ {panel==='rehearsals'&&<RehearsalMaster id={id} active={section==='rehearsals'}/>}
+ {panel==='venues'&&<RehearsalVenues/>}
+ {panel==='rehearsal-notice'&&<RehearsalNoticeSettings id={id} active={section==='rehearsal-notice'}/>}
+ {panel==='common'&&<div className="card"><h2>共通設定</h2><div className={styles.masterLinks}><a href={`/performances/${id}/master/rehearsal-venues`}>稽古場マスタ</a><a href={`/performances/${id}/master/users`}>ユーザー管理</a><a href={`/performances/${id}/master/expense-categories`}>経費カテゴリ</a><a href={`/performances/${id}/master/line-settings`}>LINE通知設定</a><a href="/master">全公演のマスタ・公演作成</a></div></div>}
  </section>)}</>}</main></Shell>;
 }

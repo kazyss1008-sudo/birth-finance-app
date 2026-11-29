@@ -340,3 +340,17 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - all-dataで売上に紐づく予約明細の価格snapshotを取得し、FinanceManagerの売上タブだけ明細ごとの表示行へ展開。同じ予約番号/名前を各行に表示し、枚数・金額はその明細分（割引適用後・0円下限）。同種別の別明細も別行に保つ。種別検索も展開後の候補/行で絞り込む。
 - 帳簿のSaleは予約あたり1行を維持し、収支/バック/ノルマ等の集計と他のAPIは変更なし。チケット管理の予約一覧も従来どおり予約単位。予約明細と紐づかない旧CSV売上は従来の1行表示。既存予約にも次回読込から適用。DB変更なし。
 - 隔離コピーで104テストと本番ビルド成功。複数明細の合計不変、同種別混在、割引0円下限、旧データ、all-dataの取得項目と集計を確認。架空APIの画面で通常2枚12,000円/学生リピーター1枚3,000円の2行と、チケット管理では同予約3枚15,000円の1行、種別フィルタと390pxの横はみ出しなしを確認。画像/private/tmp/birth-sales-detail-rows.png。本番予約の更新・メール送信なし。
+- 6c6be0eをmainへpush。Vercel Deployment qmea5xvW8jfMWsnppEGF4P2H6hpZがsuccessとなり本番反映完了。管理画面の保存/表示操作は隔離環境で確認。本番DBの直接読取・予約更新はしていない。完了記録のみローカル追記。
+
+## 2026-11-29 施設/部屋マスタと公演別の前日稽古LINE案内
+
+- 全公演共通のRehearsalFacility/RehearsalRoomを追加。地図URLは施設単位、部屋は施設に所属し、利用停止でも過去日程を保持。管理者向け稽古場マスタを全体マスタと公演マスタへ追加。名称変更は紐づく日程のlocation表示にも反映。
+- Rehearsal.roomIdをnullable追加。既存locationはそのまま保持し、migration 20261129000000_rehearsal_venue_noticesで括弧/和室・洋室の末尾表記から施設/部屋を作成・紐付け。施設のみの表記は「部屋指定なし」、空欄は未設定。日時/日程ID/出欠/売上は維持。両アプリの共有schemaは一致、migrationはfinanceのみ。
+- 基幹の稽古日程は施設→部屋の2段選択。旧scheduleの文字入力APIも共通マスタへ解決する互換処理を追加。管理APIの変更/削除を公演IDで制限し、日時/時刻/送信元も検証。venueの変更は共通advisory lockで直列化。
+- RehearsalNoticeSettingは公演別のenabled/targetId。初期OFFでグループを明示選択（既存の共通通知先は継承しない）。指定文面を施設(部屋)と開始時刻で生成し、地図未設定時はその行を省略。1日に複数の稽古がある場合は開始順にまとめる。送信しない本文プレビューを設定画面へ表示。
+- RehearsalNoticeDeliveryで公演/対象日ごとの宛先/本文を保存し、送信済みを保持。LINEの同じretry-keyを初回から使用。送信直前にowner、設定ON/OFF、宛先、日付/20時台、日程変更を再確認。別公演へ混ぜず、未送信payloadの宛先変更や日程変更では誤配信せず停止。既存の朝の差分と夜の出欠画像はそのまま。
+- 新しいCronを追加せず、既存のUTC11時（JST20時台）のrehearsal-reminderへ両アプリで追加。現在は旧scheduleがownerでLINE秘密設定も旧側のみ。financeのmigration先行→schedule反映後に公演別設定を有効化する。共通owner/既存グループの設定は変更しない。
+- ユーザー指定のグループは「Let'sビンボー！」 🏚️劇団Birth。Chromeの再読込後にグループ候補へ表示されることを確認済み（末尾eb0f8f、旧共通は791b6e）。新設定でこのグループを明示選択する。施設の地図URLは自動推定しない。
+- .envなし隔離コピーでfinance115テスト、schedule36テストと両本番ビルド成功。実ローカルPostgreSQL/PrismaNeonで10件の日程・出欠保持、括弧/末尾表記のマスタ移行、保存・地図反映、公演別送り分け、保存済み配信の重複防止を検証。外部LINEは架空送信関数に差し替え、実送信なし。
+- 架空APIの画面で施設/部屋作成、既存日程の施設/部屋選択と保存、公演別グループとON/OFF保存・再読込を確認。320/390pxでマスタ/案内設定のページ横はみ出しなし。日付・時刻の新規入力はIABのfillがReactのstateへ反映しない制約があり、ブラウザでは既存日程の変更保存を確認、作成はAPI/実DB側で確認。画像/private/tmp/birth-rehearsal-notice-settings.png。
+- 実DB検証でadvisory lockのvoid返却がPrismaで扱えない点を修正し、SELECT 1 FROM pg_advisory_xact_lockで最終検証済み。

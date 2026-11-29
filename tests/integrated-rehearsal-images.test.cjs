@@ -14,6 +14,7 @@ let rehearsals = [];
 let status = 200;
 let dateQuery;
 const prisma = {
+  rehearsalNoticeSetting: { findMany: async () => [] },
   lineNotificationSetting: { findUnique: async () => settings },
   lineDestination: { findUnique: async ({ where: { id } }) => ({ id, type: id.startsWith('U') ? 'user' : 'group', name: '通知先' }) },
   lineRehearsalDelivery: {

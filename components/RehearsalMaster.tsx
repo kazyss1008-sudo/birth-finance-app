@@ -1,22 +1,25 @@
 'use client';
+import {VenuePicker,type VenueFacility} from './RehearsalVenues';
 import {useState,useEffect,useCallback} from 'react';
-type Rehearsal={id:string;performanceId:string;date:string;startTime:string;endTime:string;location:string;memo:string|null;sortOrder:number};
+type Rehearsal={id:string;performanceId:string;date:string;startTime:string;endTime:string;roomId?:string|null;location:string;memo:string|null;sortOrder:number};
 function formatDateJP(value:string){return new Date(value.slice(0,10)+'T00:00:00+09:00').toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',month:'long',day:'numeric',weekday:'short'});}
 /* ===== Tab 1: 稽古スケジュール ===== */
-export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr }: {
-  perfId: string; rehearsals: Rehearsal[]; reload: () => Promise<void>; flash: (m: string) => void; flashErr: (m: string) => void;
+export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr, active=true }: {
+  active?:boolean; perfId: string; rehearsals: Rehearsal[]; reload: () => Promise<void>; flash: (m: string) => void; flashErr: (m: string) => void;
 }) {
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
-  const [location, setLocation] = useState('');
+  const [roomId,setRoomId]=useState('');
+  const [facilities,setFacilities]=useState<VenueFacility[]>([]);
+  useEffect(()=>{if(!active)return;fetch('/api/rehearsal-venues').then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);setFacilities(d)}).catch(e=>flashErr(e.message));},[active]);
   const [memo, setMemo] = useState('');
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editDate, setEditDate] = useState('');
   const [editStart, setEditStart] = useState('');
   const [editEnd, setEditEnd] = useState('');
-  const [editLocation, setEditLocation] = useState('');
+  const [editRoomId,setEditRoomId]=useState('');
   const [editMemo, setEditMemo] = useState('');
 
   async function handleAdd(e: React.FormEvent) {
@@ -26,10 +29,10 @@ export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr }: {
     try {
       const res = await fetch(`/api/performances/${perfId}/rehearsals`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date, startTime, endTime, location, memo: memo || null }),
+        body: JSON.stringify({ date, startTime, endTime, roomId:roomId||null, memo: memo || null }),
       });
       if (!res.ok) { const d = await res.json(); flashErr(d.error); return; }
-      setDate(''); setStartTime(''); setEndTime(''); setLocation(''); setMemo('');
+      setDate(''); setStartTime(''); setEndTime(''); setRoomId(''); setMemo('');
       await reload();
       flash('稽古日程を追加しました');
     } catch { flashErr('通信エラー'); }
@@ -42,7 +45,7 @@ export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr }: {
     try {
       const res = await fetch(`/api/performances/${perfId}/rehearsals`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: editId, date: editDate, startTime: editStart, endTime: editEnd, location: editLocation, memo: editMemo || null }),
+        body: JSON.stringify({ id: editId, date: editDate, startTime: editStart, endTime: editEnd, roomId:editRoomId||null, memo: editMemo || null }),
       });
       if (!res.ok) { const d = await res.json(); flashErr(d.error); return; }
       setEditId(null);
@@ -65,11 +68,12 @@ export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr }: {
   }
 
   function startEdit(r: Rehearsal) {
-    setEditId(r.id); setEditDate(r.date); setEditStart(r.startTime); setEditEnd(r.endTime); setEditLocation(r.location); setEditMemo(r.memo ?? '');
+    setEditId(r.id); setEditDate(r.date); setEditStart(r.startTime); setEditEnd(r.endTime); setEditRoomId(r.roomId??''); setEditMemo(r.memo ?? '');
   }
 
   return (
     <div>
+      <p><a href={`/performances/${perfId}/master/rehearsal-venues`}>施設・部屋・地図URLを管理</a></p>
       <h2 className="brand" style={{ fontSize: 18, fontWeight: 900, marginBottom: 12 }}>稽古日程登録</h2>
       <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 8, marginBottom: 24 }}>
         <div>
@@ -85,8 +89,7 @@ export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr }: {
           <input className="input" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
         </div>
         <div>
-          <label className="subtitle" style={{ fontSize: 12, fontWeight: 700 }}>場所</label>
-          <input className="input" value={location} onChange={e => setLocation(e.target.value)} placeholder="稽古場名" />
+          <VenuePicker facilities={facilities} value={roomId} onChange={setRoomId} label="新規稽古場"/>
         </div>
         <div>
           <label className="subtitle" style={{ fontSize: 12, fontWeight: 700 }}>メモ</label>
@@ -120,7 +123,7 @@ export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr }: {
                     〜
                     <input className="input" type="time" value={editEnd} onChange={e => setEditEnd(e.target.value)} style={{ minWidth: 80 }} />
                   </td>
-                  <td><input className="input" value={editLocation} onChange={e => setEditLocation(e.target.value)} /></td>
+                  <td><VenuePicker facilities={facilities} value={editRoomId} onChange={setEditRoomId} label="変更後の稽古場"/></td>
                   <td><input className="input" value={editMemo} onChange={e => setEditMemo(e.target.value)} /></td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
@@ -152,9 +155,9 @@ export function RehearsalTab({ perfId, rehearsals, reload, flash, flashErr }: {
 }
 
 
-export function RehearsalMaster({id}:{id:string}){
+export function RehearsalMaster({id,active=true}:{id:string;active?:boolean}){
  const [rows,setRows]=useState<Rehearsal[]>([]),[message,setMessage]=useState(''),[error,setError]=useState('');
  const load=useCallback(async()=>{const r=await fetch(`/api/performances/${id}/schedule-grid`);if(!r.ok)throw new Error('稽古日程を読み込めませんでした');const d=await r.json();setRows(d.rehearsals);},[id]);
- useEffect(()=>{load().catch(e=>setError(e.message));},[load]);
- return <div className="card">{message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}<RehearsalTab perfId={id} rehearsals={rows} reload={load} flash={m=>{setMessage(m);setError('')}} flashErr={m=>{setError(m);setMessage('')}}/></div>;
+ useEffect(()=>{if(active)load().catch(e=>setError(e.message));},[load,active]);
+ return <div className="card">{message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}<RehearsalTab active={active} perfId={id} rehearsals={rows} reload={load} flash={m=>{setMessage(m);setError('')}} flashErr={m=>{setError(m);setMessage('')}}/></div>;
 }

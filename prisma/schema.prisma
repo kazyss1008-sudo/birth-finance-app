@@ -74,6 +74,8 @@ model Performance {
   sponsorships          Sponsorship[]
   goods                 Goods[]
   // Schedule app relations
+  rehearsalNotice RehearsalNoticeSetting?
+  rehearsalNoticeDeliveries RehearsalNoticeDelivery[]
   rehearsals            Rehearsal[]
   castSchedules         CastSchedule[]
 
@@ -274,6 +276,8 @@ model Rehearsal {
   date          DateTime    @db.Date
   startTime     String      @map("start_time") @db.VarChar(5)
   endTime       String      @map("end_time") @db.VarChar(5)
+  roomId String? @map("room_id")
+  room RehearsalRoom? @relation(fields: [roomId], references: [id], onDelete: Restrict)
   location      String      @default("") @db.VarChar(200)
   memo          String?     @db.Text
   sortOrder     Int         @default(0) @map("sort_order")
@@ -451,4 +455,43 @@ model ReservationMail {
   sentAt DateTime? @map("sent_at")
   reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
   @@map("reservation_mail")
+}
+
+
+model RehearsalFacility {
+  id String @id @default(uuid())
+  name String @unique @db.VarChar(200)
+  mapUrl String? @map("map_url")
+  active Boolean @default(true)
+  rooms RehearsalRoom[]
+  @@map("rehearsal_facilities")
+}
+model RehearsalRoom {
+  id String @id @default(uuid())
+  facilityId String @map("facility_id")
+  name String @db.VarChar(200)
+  active Boolean @default(true)
+  facility RehearsalFacility @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  rehearsals Rehearsal[]
+  @@unique([facilityId, name])
+  @@map("rehearsal_rooms")
+}
+model RehearsalNoticeSetting {
+  performanceId BigInt @id @map("performance_id")
+  enabled Boolean @default(false)
+  targetId String? @map("target_id") @db.VarChar(64)
+  performance Performance @relation(fields: [performanceId], references: [id], onDelete: Cascade)
+  @@map("rehearsal_notice_settings")
+}
+model RehearsalNoticeDelivery {
+  id String @id @default(uuid())
+  performanceId BigInt @map("performance_id")
+  day String @db.VarChar(10)
+  recipient String @db.VarChar(64)
+  text String @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  sentAt DateTime? @map("sent_at")
+  performance Performance @relation(fields: [performanceId], references: [id], onDelete: Cascade)
+  @@unique([performanceId, day])
+  @@map("rehearsal_notice_deliveries")
 }
