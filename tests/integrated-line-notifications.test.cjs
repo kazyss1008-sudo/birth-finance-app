@@ -172,3 +172,21 @@ test('real tests reject anonymous and group targets without sending', async () =
   state.user = { isActive: true };
   assert.equal(state.requests.length, before);
 });
+
+test('switch to finance is rejected until its LINE and cron runtime are ready',async()=>{
+ const previous={...state.settings};const owner=process.env.SCHEDULE_CRON_OWNER;const cron=process.env.CRON_SECRET;
+ state.settings={...state.settings,schedulerOwner:'schedule'};delete process.env.CRON_SECRET;delete process.env.SCHEDULE_CRON_OWNER;
+ const body={mode:'TEST',schedulerOwner:'finance',testTargetId:userId,productionTargetId:groupId};
+ try{
+  assert.equal((await settings.PUT(request(body,'PUT'))).status,409);assert.equal(state.settings.schedulerOwner,'schedule');
+  const status=await(await settings.GET()).json();assert.equal(status.connection.automaticReady,false);assert.equal(status.connection.sendReady,true);
+  Object.assign(process.env,{CRON_SECRET:'mock-cron-only',SCHEDULE_CRON_OWNER:'finance'});
+  assert.equal((await settings.PUT(request(body,'PUT'))).status,200);assert.equal(state.settings.schedulerOwner,'finance');
+  const ready=await(await settings.GET()).json();assert.equal(ready.connection.automaticReady,true);assert.equal(JSON.stringify(ready).includes('mock-cron-only'),false);
+ }finally{state.settings=previous;if(owner===undefined)delete process.env.SCHEDULE_CRON_OWNER;else process.env.SCHEDULE_CRON_OWNER=owner;if(cron===undefined)delete process.env.CRON_SECRET;else process.env.CRON_SECRET=cron;}
+});
+test('notification links point to finance even with a legacy schedule URL setting',()=>{
+ const oldBirth=process.env.BIRTH_APP_URL,oldSchedule=process.env.SCHEDULE_APP_URL;
+ process.env.BIRTH_APP_URL='https://birth-finance-app.vercel.app';process.env.SCHEDULE_APP_URL='https://birth-schedule-app.vercel.app';
+ try{const text=line.lineMessages('確認').map(m=>m.text).join('');assert.match(text,/https:\/\/birth-finance-app.vercel.app\/performances/);assert.doesNotMatch(text,/birth-schedule-app/);}finally{if(oldBirth===undefined)delete process.env.BIRTH_APP_URL;else process.env.BIRTH_APP_URL=oldBirth;if(oldSchedule===undefined)delete process.env.SCHEDULE_APP_URL;else process.env.SCHEDULE_APP_URL=oldSchedule;}
+});

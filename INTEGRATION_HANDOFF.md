@@ -375,3 +375,13 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - LINE設定の旧警告は、この基幹の環境変数だけで判定するconnectedを、旧アプリ配信中も全体の接続未完了のように表示していた。旧アプリがownerなら、配信担当と基幹のテスト送信可否を説明する表示へ変更。基幹がownerで接続未完了なら警告を表示する。旧アプリの実接続状態を確認したことにはせず、緑の稼働保証等は出さない。既存owner/宛先/ON-OFFや認証情報の変更なし。
 - .envなし隔離コピーで本番ビルド成功。架空APIのブラウザで390px新規日程作成、既存日程の開始時間/メモ変更保存、取消を確認。320/390/430/900pxで入力は高さ46px・ページ内に収まり、ページ横はみ出しなし。旧ownerと基幹ownerで説明/警告を切り替え、送信テストボタンは未設定のまま無効であることを確認。バックエンド変更なしのため、既存ロジックテストの繰り返しは行わない。
 - 確認画像/private/tmp/birth-rehearsal-mobile-edit.jpg（架空データ）。本番日程の作成/編集・実LINE送信は行わない。
+- 7a35cc1をmainへpush。Vercel Deployment 3hHye9QXmMgJHJpY2qkD8vbeyri4がsuccessとなり本番リリース完了。旧scheduleのコード・DB・既存LINE設定は変更なし。完了記録だけローカル追記。
+
+## 2026-11-30 LINE送信の基幹移行（作業中）
+
+- 水島さんから送信仕組みの基幹への全移行、通知内URLの基幹化、テストボタンの見直しを依頼。
+- Vercelの基幹ProductionにはLINE_CHANNEL_ACCESS_TOKEN/LINE_CHANNEL_SECRET/CRON_SECRET/SCHEDULE_CRON_OWNERが未登録。旧側の3つの接続キーはSecretで保存済み、コピー不可。基幹のSecret/Productionで3キーの空欄を用意し、所有者へ直接入力・保存を依頼中。チャット/ログへ秘密値を出さず、現行.envは読まない。Vercelの2FA案内は本人操作済み。
+- 無反応の主因はconnected=falseでテストボタンがdisabledだった点。ボタンは操作時に未設定/未保存/宛先未選択の理由を表示し、送信中/成功/エラーを画面上部のaria-live領域へ出す。処理中は二重クリック不可。応答が非JSONでも分かる文言を表示。失敗時は同種テストのrequestIdを保持し、再試行で同じLINE retry keyを使う。
+- lineRuntimeStatusで送信/Webhook/自動配信の準備状態を秘密値なしで返し、基幹のLINEキー・CRON_SECRET・SCHEDULE_CRON_OWNER=financeが揃う前のowner切替をAPIで拒否する。現在のownerは切り替えない。
+- 隔離コピーの117テストと本番ビルド成功。未準備の切替拒否と準備後の許可、通知URLの基幹ホストを確認。架空APIのブラウザで未設定理由・送信中・本文テスト成功・画像テスト成功を確認。実LINEへの送信はまだ行わない。
+- 残作業: 3キー保存→基幹のSCHEDULE_CRON_OWNER=finance/BIRTH_APP_URL確認→再デプロイ→個人宛実テスト→DB owner finance切替→LINE Webhookを基幹へ→旧側Cron停止。既存通知は旧側で維持する。

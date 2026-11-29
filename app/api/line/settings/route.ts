@@ -1,3 +1,4 @@
+import {lineRuntimeStatus} from '@/lib/line-runtime';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -16,12 +17,16 @@ export async function GET() {
     prisma.lineDestination.findMany({ orderBy: { lastSeenAt: 'desc' }, select: { id: true, name: true, type: true } }),
   ]);
   return NextResponse.json({ settings: settings || { mode: 'TEST', testTargetId: null, productionTargetId: null, rehearsalImageEnabled: false }, destinations,
-    connected: !!process.env.LINE_CHANNEL_ACCESS_TOKEN && !!process.env.LINE_CHANNEL_SECRET }, { headers: { 'Cache-Control': 'no-store' } });
+    connected: lineRuntimeStatus().sendReady && lineRuntimeStatus().webhookReady, connection: lineRuntimeStatus() }, { headers: { 'Cache-Control': 'no-store' } });
 }
 export async function PUT(request: Request) {
   if (!await getSessionUser()) return NextResponse.json({ error: 'ログインしてください' }, { status: 401 });
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: '通知先を確認してください。運営グループへの通知にはグループの指定が必要です' }, { status: 400 });
+  if(parsed.data.schedulerOwner==='finance'&&!lineRuntimeStatus().automaticReady){
+    const current=await prisma.lineNotificationSetting.findUnique({where:{id:1}});
+    if(current?.schedulerOwner!=='finance')return NextResponse.json({error:'基幹側のLINE接続と定期配信の準備が完了していません。接続設定を反映してから切り替えてください。'},{status:409});
+  }
   const data = { ...parsed.data, ...(!parsed.data.productionTargetId ? { rehearsalImageEnabled: false } : {}) };
   const targets = await prisma.lineDestination.findMany({ where: { id: { in: [data.testTargetId, data.productionTargetId].filter((id): id is string => !!id) } } });
   if ((data.testTargetId && !targets.some(t => t.id === data.testTargetId && t.type === 'user')) ||
