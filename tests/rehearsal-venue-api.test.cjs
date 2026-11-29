@@ -8,6 +8,8 @@ const ctx=id=>({params:Promise.resolve({id})});const req=(value,origin)=>new Req
 beforeEach(()=>{staff=true;updated=0;deleted=0;room.active=true;});
 test('facility/room splitting covers existing bracket and legacy suffix spellings',()=>{
  for(const value of ['下板橋駅前集会所(和室)','下板橋駅前集会所（和室）','下板橋駅前集会所〈和室〉','下板橋駅前集会所和室'])assert.deepEqual(splitVenue(value),{facility:'下板橋駅前集会所',room:'和室'});
+ assert.deepEqual(splitVenue('板橋地域センターレクホール'),{facility:'板橋地域センター',room:'レクホール'});
+ assert.deepEqual(splitVenue('志村坂上地域センター(和室Ａ)'),{facility:'志村坂上地域センター',room:'和室A'});
  assert.deepEqual(splitVenue('稽古場未定'),{facility:'稽古場未定',room:'部屋指定なし'});
 });
 test('venue, notice and rehearsal routes require staff login and reject cross-origin changes',async()=>{
