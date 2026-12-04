@@ -395,6 +395,7 @@ model TicketType {
   @@map("ticket_types")
 }
 model PaymentMethod {
+  sortOrder Int @default(0) @map("sort_order")
   id String @id @default(uuid())
   performanceId BigInt @map("performance_id")
   name String @db.VarChar(100)

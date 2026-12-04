@@ -1,5 +1,5 @@
 import { TicketError } from './domain';
-export type PaymentChoice = {id:string;name:string;castAllowed:boolean;zeroAmount:boolean;prepaid:boolean;active:boolean};
+export type PaymentChoice = {id:string;sortOrder?:number;name:string;castAllowed:boolean;zeroAmount:boolean;prepaid:boolean;active:boolean};
 type PaymentSnapshot = {paymentMethodId:string|null;paymentMethodName:string;paymentZero:boolean;paymentPrepaid:boolean};
 export const defaultPayment:PaymentSnapshot={paymentMethodId:null,paymentMethodName:'当日精算',paymentZero:false,paymentPrepaid:false};
 export function resolvePayment(actor:'admin'|'cast'|'public', selected:string|null|undefined, old:PaymentSnapshot|null, methods:PaymentChoice[]=[]):PaymentSnapshot {
