@@ -160,3 +160,17 @@ test('receipt map URL is included only when configured, with weekday and separat
  assert.match(withMap,/\n\n※変更・キャンセル/);
  const noMap=mailText(booking,{name:'公演',venue:'会場',venueMapUrl:null},show);assert.match(noMap,/会場：会場\n予約番号/);
 });
+
+test('payment snapshots update ledger amounts and flags without changing ticket quantities',async()=>{
+ p.paymentMethods=[{id:'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',name:'振込済み',castAllowed:false,zeroAmount:false,prepaid:true,active:true},{id:'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',name:'招待',castAllowed:true,zeroAmount:true,prepaid:false,active:true}];
+ const prepaid=await saveBooking(10n,admin,input({paymentMethodId:p.paymentMethods[0].id}));
+ assert.equal(state.sales[prepaid.id].salesAmount,4000);assert.equal(state.sales[prepaid.id].paymentPrepaid,true);assert.equal(state.sales[prepaid.id].paymentMethod,'振込済み');assert.equal(state.sales[prepaid.id].ticketCount,2);
+ await assert.rejects(saveBooking(10n,actor,input({paymentMethodId:p.paymentMethods[0].id})),/選択できません/);
+ p.paymentMethods[0].name='改名';p.paymentMethods[0].prepaid=false;
+ const edited=await saveBooking(10n,admin,input({version:1,lines:prepaid.lines}),prepaid.id);
+ assert.equal(edited.paymentMethodName,'振込済み');assert.equal(edited.paymentPrepaid,true);
+ const free=await saveBooking(10n,admin,input({version:2,lines:edited.lines,paymentMethodId:p.paymentMethods[1].id}),prepaid.id);
+ assert.equal(state.sales[free.id].salesAmount,0);assert.equal(state.sales[free.id].ticketCount,2);assert.equal(state.sales[free.id].paymentZero,true);
+ const restored=await saveBooking(10n,admin,input({version:3,lines:free.lines,paymentMethodId:null}),free.id);
+ assert.equal(state.sales[restored.id].salesAmount,4000);assert.equal(state.sales[restored.id].paymentMethod,'当日精算');
+});

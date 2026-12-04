@@ -385,3 +385,21 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - lineRuntimeStatusで送信/Webhook/自動配信の準備状態を秘密値なしで返し、基幹のLINEキー・CRON_SECRET・SCHEDULE_CRON_OWNER=financeが揃う前のowner切替をAPIで拒否する。現在のownerは切り替えない。
 - 隔離コピーの117テストと本番ビルド成功。未準備の切替拒否と準備後の許可、通知URLの基幹ホストを確認。架空APIのブラウザで未設定理由・送信中・本文テスト成功・画像テスト成功を確認。実LINEへの送信はまだ行わない。
 - 残作業: 3キー保存→基幹のSCHEDULE_CRON_OWNER=finance/BIRTH_APP_URL確認→再デプロイ→個人宛実テスト→DB owner finance切替→LINE Webhookを基幹へ→旧側Cron停止。既存通知は旧側で維持する。
+
+### 移行待ちの進捗
+
+- ボタン改善/切替準備チェックはd1e5fdeをpush、Vercel Deployment 9c5GyEHdQu58vPienybX69BWMwTjがsuccess。現行配信のDB ownerと旧側設定は変更していない。
+- 旧scheduleのvercel.jsonからcronsを削除する変更をローカル準備し、隔離ビルド成功。これは未コミット・未pushで、基幹での配信確認後まで停止しない。
+- 所有者への3キー入力依頼は未回答。Chromeのfinance環境変数タブにはSecret/Productionの3キー入力フォームが残っており、隣に旧scheduleの一覧を開いている。旧側はSecretでCopy to Clipboardも無効。秘密値を出さず、本人の入力完了を待つ。
+- CRON_SECRETは基幹専用の新規値でもよい。LINE長期トークンの再発行は旧トークンを無効化するため、旧値が不明な場合は重複有効期間等を含めて手順を調整する。LINE公式 https://developers.line.biz/en/docs/basics/channel-access-token/ を確認済み。
+- 架空APIのテスト用ローカルサーバーは終了する。次回キー保存後はSCHEDULE_CRON_OWNER/BIRTH_APP_URL設定と再デプロイ、個人宛テスト、owner切替、Webhook移設、旧Cron停止を続ける。移行完了とは報告しない。
+
+### 基幹への送信移行完了（2026-11-30）
+
+- 所有者がLINE_CHANNEL_ACCESS_TOKEN/LINE_CHANNEL_SECRET/CRON_SECRETを基幹Vercel Production Secretへ直接登録。秘密値は読取/出力せず。SCHEDULE_CRON_OWNER=financeをProduction Configへ追加、既存BIRTH_APP_URL=https://birth-finance-app.vercel.appを本人のVercel再認証後に確認。
+- finance d1e5fdeを最新環境変数で再デプロイし、EwBrQ6fparFsBPHSyRkdnTtddYmkのReadyを確認。水島和也の既存個人宛へSAMPLE本文と2026/12/05の稽古画像を各1回実送信し、画面で成功を確認。LINE端末上の受信表示は未確認。CHANGESテスト/本番グループへの手動配信はしていない。
+- 基幹のLINE設定でschedulerOwner=financeへ変更・保存成功。再読込後もfinanceとautomaticReadyの準備完了表示を確認。共通通知先Birthスケジュール通知、朝のPRODUCTION、夜の画像ON、個人テスト先は変更なし。
+- LINE DevelopersのWebhook URLをhttps://birth-finance-app.vercel.app/api/line/webhookへ更新し、検証で「成功」を確認。認証キーの再発行/変更はしていない。
+- 旧scheduleのcrons定義を削除したe3dc1acをpush。Deployment DGzEG4Yx6iExUV2TXSSvVzuD5zGbがReadyとなり旧定期実行停止を本番反映。旧エンドポイント/SESSION_SECRET等は過去の48時間有効画像URLのため残す。
+- 公演3の稽古案内LINEは「Let'sビンボー！」 🏚️劇団Birth、enabled=trueのままを本番画面で確認。最新プレビューは2026/12/05 南常盤台一丁目集会所(和室)13:15、施設地図URLあり。次回前日夜の案内は2026/12/04の20時台。定期実行の将来の実送信自体は未確認。
+- 本番切替確認画像 /private/tmp/birth-line-finance-active.jpg。基幹の送信/受信/定期配信を移行済み。完了記録のみローカル追記。

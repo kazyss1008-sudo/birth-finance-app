@@ -62,6 +62,7 @@ model Performance {
   repeaterDiscount Int @default(1000) @map("repeater_discount")
   venue String @default("")
   venueMapUrl String? @map("venue_map_url")
+  paymentMethods PaymentMethod[]
   ticketTypes TicketType[]
   reservations Reservation[]
   stages                PerformanceStage[]
@@ -175,6 +176,8 @@ model Sale {
   sourceRowNo     Int                @map("source_row_no")
   reservationNo   String?            @map("reservation_no") @db.VarChar(50)
   ticketType      String?            @map("ticket_type") @db.VarChar(100)
+  paymentZero Boolean @default(false) @map("payment_zero")
+  paymentPrepaid Boolean? @map("payment_prepaid")
   paymentMethod   String?            @map("payment_method") @db.VarChar(100)
   customerName    String?            @map("customer_name") @db.VarChar(200)
   customerKana    String?            @map("customer_kana") @db.VarChar(200)
@@ -391,12 +394,30 @@ model TicketType {
   performance Performance @relation(fields: [performanceId], references: [id], onDelete: Restrict)
   @@map("ticket_types")
 }
+model PaymentMethod {
+  id String @id @default(uuid())
+  performanceId BigInt @map("performance_id")
+  name String @db.VarChar(100)
+  castAllowed Boolean @default(false) @map("cast_allowed")
+  zeroAmount Boolean @default(false) @map("zero_amount")
+  prepaid Boolean @default(false)
+  active Boolean @default(true)
+  performance Performance @relation(fields: [performanceId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+  @@unique([performanceId, name])
+  @@map("payment_methods")
+}
 model Reservation {
   id String @id @default(uuid())
   number String @unique
   performanceId BigInt @map("performance_id")
   stageId BigInt @map("stage_id")
   castId BigInt? @map("cast_id")
+  paymentMethodId String? @map("payment_method_id")
+  paymentMethodName String @default("当日精算") @map("payment_method_name")
+  paymentZero Boolean @default(false) @map("payment_zero")
+  paymentPrepaid Boolean @default(false) @map("payment_prepaid")
+  paymentMethod PaymentMethod? @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
   source String
   importSource String? @map("import_source")
   externalKey String? @unique @map("external_key")

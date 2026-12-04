@@ -1,3 +1,4 @@
+import { receptionAmount } from '@/lib/tickets/payment';
 import type { Metadata, Viewport } from 'next';
 import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
@@ -107,16 +108,13 @@ export default async function ReservationListPage({
     const gyou = getGyou(s.customerKana ?? s.customerName ?? '');
     const prevGyou = idx > 0 ? getGyou(arr[idx - 1].customerKana ?? arr[idx - 1].customerName ?? '') : null;
     const tt = s.ticketType ?? '';
-    const pm = s.paymentMethod ?? '';
-    const isInvited = tt.includes('招待') || pm.includes('招待');
-    const isPrepaid = pm.includes('代済');
     return {
       ...s,
       gyou,
       isNewGyou: gyou !== prevGyou,
       isTokuten: tt.includes('特典'),
       isRepeater: tt.includes('リピ'),
-      isReceptionFree: isInvited || isPrepaid,
+      isReceptionFree: receptionAmount(s) === 0,
     };
   });
 
@@ -358,7 +356,7 @@ export default async function ReservationListPage({
                     <td className="center">{row.ticketType ?? ''}</td>
                     <td className="center">{row.paymentMethod ?? ''}</td>
                     <td className="center">{row.ticketCount}枚</td>
-                    <td className="center">¥{row.salesAmount.toLocaleString()}</td>
+                    <td className="center">¥{receptionAmount(row).toLocaleString()}</td>
                     <td className="center">{row.handledCastName}</td>
                     <td><div className="memo-clamp">{row.note ?? ''}</div></td>
                   </tr>

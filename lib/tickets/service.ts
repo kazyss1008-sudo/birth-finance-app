@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 import { getCastSession } from '@/lib/cast-auth';
 import { bookingInput, assertWindow, TicketError, snapshotLines, totals, jsonValue, type Snapshot } from './domain';
+import { resolvePayment } from './payment';
 import { mailText } from './notification';
 export type Actor = {
     kind: 'admin' | 'cast' | 'public';
@@ -62,7 +63,7 @@ export async function mutateBooking(tx: Prisma.TransactionClient, performanceId:
     source: string;
     lines: Snapshot[];
 }) {
-    const perf = await tx.performance.findUnique({ where: { id: performanceId }, include: { ticketTypes: true } });
+    const perf = await tx.performance.findUnique({ where: { id: performanceId }, include: { ticketTypes: true, paymentMethods: true } });
     if (!perf)
         throw new TicketError('公演がありません', 404);
     if (actor.kind === 'cast') {
@@ -105,7 +106,9 @@ export async function mutateBooking(tx: Prisma.TransactionClient, performanceId:
     if (castId && !cast)
         throw new TicketError('取扱キャストがありません');
     const lines = imported?.lines ?? snapshotLines(input.lines, old?.lines ?? [], perf.ticketTypes, perf.repeaterEnabled, perf.repeaterDiscount);
+    const payment = resolvePayment(actor.kind, input.paymentMethodId, old, perf.paymentMethods);
     const sum = totals(lines);
+    if (payment.paymentZero) sum.amount = 0;
     if (sum.quantity > 100 || sum.amount > 2147483647)
         throw new TicketError('予約枚数または金額が上限を超えています');
     if (!input.cancelled) {
@@ -117,7 +120,7 @@ export async function mutateBooking(tx: Prisma.TransactionClient, performanceId:
     const externalKey = old?.externalKey ?? (input.externalNumber ? `${performanceId}:${imported?.source ?? source}:${input.externalNumber}` : null);
     if (!old && externalKey && await tx.reservation.findUnique({ where: { externalKey } }))
         throw new TicketError('同じ経路・外部予約番号が登録済みです', 409);
-    const data = { ...(imported ? { importSource: imported.source } : {}), stageId: stage.id, castId, source, externalKey, customerName: input.customerName, email: !imported && actor.kind !== 'public' ? (old?.email ?? '') : input.email, phone: input.phone, note: input.note, cancelled: input.cancelled };
+    const data = { ...payment, ...(imported ? { importSource: imported.source } : {}), stageId: stage.id, castId, source, externalKey, customerName: input.customerName, email: !imported && actor.kind !== 'public' ? (old?.email ?? '') : input.email, phone: input.phone, note: input.note, cancelled: input.cancelled };
     if (old)
         await tx.reservationLine.deleteMany({ where: { reservationId: old.id } });
     const cleanLines = lines.map(l => ({ ticketTypeId: l.ticketTypeId, name: l.name, basePrice: l.basePrice, discount: l.discount, repeater: l.repeater, quantity: l.quantity }));
@@ -130,7 +133,7 @@ export async function mutateBooking(tx: Prisma.TransactionClient, performanceId:
     else {
         // Existing finance displays wall-clock timestamps via UTC getters; preserve that convention here.
         const visitedAt = new Date(`${stage.stageDate.toISOString().slice(0, 10)}T${stage.startTime}:00Z`);
-        const sale = { performanceId, castId, handledCastName: cast?.name ?? '劇団Birth', ticketCount: sum.quantity, salesAmount: sum.amount, visitedAt, sourceRowNo: 0, reservationNo: saved.number, ticketType: [...new Set(lines.map(l => l.name + (l.repeater ? '/リピーター割引' : '')))].join('・').slice(0, 100), paymentMethod: '当日精算', customerName: saved.customerName, note: saved.note };
+        const sale = { performanceId, castId, handledCastName: cast?.name ?? '劇団Birth', ticketCount: sum.quantity, salesAmount: sum.amount, visitedAt, sourceRowNo: 0, reservationNo: saved.number, ticketType: [...new Set(lines.map(l => l.name + (l.repeater ? '/リピーター割引' : '')))].join('・').slice(0, 100), paymentMethod: payment.paymentMethodName, paymentZero: payment.paymentZero, paymentPrepaid: payment.paymentPrepaid, customerName: saved.customerName, note: saved.note };
         await tx.sale.upsert({ where: { reservationId: saved.id }, create: { ...sale, reservationId: saved.id }, update: sale });
     }
     if (!old && !imported && saved.email)

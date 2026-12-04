@@ -1,6 +1,7 @@
 import { z } from 'zod';
 export const lineInput = z.object({ id: z.string().optional(), ticketTypeId: z.string(), quantity: z.number().int().min(1).max(100), repeater: z.boolean() });
 export const bookingInput = z.object({
+    paymentMethodId: z.string().uuid().nullable().optional(),
     requestKey: z.string().uuid(), version: z.number().int().positive().optional(),
     stageId: z.string().regex(/^\d+$/), castId: z.string().regex(/^\d+$/).nullable().optional(),
     source: z.string().trim().min(1).max(60).default('代理予約'), externalNumber: z.string().trim().max(100).optional(),

@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: Context) {
         const { id } = await params;
         const pid = BigInt(id);
         const actor = await actorFor(pid, undefined, new URL(_req.url).searchParams.get('scope') === 'cast');
-        const performance = await prisma.performance.findUnique({ where: { id: pid }, select: { id:true,name:true,venue:true,venueMapUrl:true,ticketSalesEnabled:true,ticketSalesStart:true,repeaterEnabled:true,repeaterDiscount:true,ticketTypes: true, stages: { orderBy: { sortOrder: 'asc' } } } });
+        const performance = await prisma.performance.findUnique({ where: { id: pid }, select: { id:true,name:true,venue:true,venueMapUrl:true,ticketSalesEnabled:true,ticketSalesStart:true,repeaterEnabled:true,repeaterDiscount:true,ticketTypes: true, paymentMethods: { where: actor.kind === 'admin' ? {} : {active:true,castAllowed:true}, orderBy: {name:'asc'} }, stages: { orderBy: { sortOrder: 'asc' } } } });
         if (!performance) throw new TicketError('公演がありません',404);
         const reservations = await prisma.reservation.findMany({ where: { performanceId: pid, deletedAt: null, ...(actor.kind === 'cast' ? { castId: actor.castId } : {}) }, include: { lines: true, stage: true, mail: { select: { state: true, attemptedAt: true, sentAt: true } }, history: actor.kind === 'admin' }, orderBy: { createdAt: 'desc' } });
         const casts = actor.kind === 'admin' ? await prisma.cast.findMany({ where: { performanceId: pid }, select: { id: true, name: true }, orderBy: { sortOrder: 'asc' } }) : [];

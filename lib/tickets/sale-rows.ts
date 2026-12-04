@@ -4,6 +4,7 @@ type SaleWithLines = {
     id: string;
     ticketCount: number;
     salesAmount: number;
+    paymentZero?: boolean;
     ticketType: string | null;
     reservation?: { lines: Snapshot[] } | null;
 };
@@ -15,6 +16,6 @@ export function saleDetailRows<T extends SaleWithLines>(sales: T[]): T[] {
         id: `${sale.id}:line:${line.id ?? index}`,
         ticketType: line.name + (line.repeater ? '/リピーター割引' : ''),
         ticketCount: line.quantity,
-        salesAmount: amount(line),
+        salesAmount: sale.paymentZero ? 0 : amount(line),
     })) : [sale]);
 }
