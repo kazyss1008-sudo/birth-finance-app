@@ -422,3 +422,12 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - PaymentMethod.sortOrderを追加。20261205010000_payment_method_orderで既存の名前順を公演ごとの連番へ移行。追加時は末尾、設定編集時は順番を維持。両schema一致、migrationはfinanceのみ。
 - PATCHは管理者/Origin/公演境界を確認し、既存の公演ロック内で隣接交換と連番再設定を実施。管理者/キャストの予約選択肢もsortOrder,id順とし、従来の選択可否を保持。
 - 対象APIの4テスト成功（永続順・末尾追加・改名の位置維持・境界・未認証/別公演/不正方向/Origin拒否）。PGlite実SQLで公演別連番と既存flag保持、両本番ビルド成功。CUA架空APIで順番変更→再読込→予約選択肢への反映、390pxページ横はみ出しなしを確認。画像/private/tmp/birth-payment-order-mobile.jpg。本番マスタの並べ替え/予約更新は行わない。
+- 本番反映完了: finance 3bbde81 / 879ca75a8tNDXAu5Fncn7ux2gkhM、schedule b7774d1 / Hn3WEXHD4J5GnXoYspgtuBuRYaC5 のsuccessを確認。完了記録のみローカル追記。
+
+## 2026-12-05 旧スケジュールアプリの廃止準備
+
+- 所有者から旧URLを使わない案内済み、不要なら廃止希望。12/4の20時台に公演別の12/5稽古案内がLINEへ到着したことを所有者が確認。11/30からの基幹owner/Webhook移行後の自動配信実績を確認できた。
+- 基幹CastAccountsの旧LINE設定へのリンクを公演内の基幹LINE設定へ変更。キャスト案内メールはBIRTH_APP_URLまたは基幹本番originを使用し、SCHEDULE_APP_URLへフォールバックしない。
+- LINE通知画面から担当アプリのプルダウンを外し基幹配信の案内へ変更。APIでもschedulerOwner=scheduleを拒否し、廃止後に旧担当へ戻す事故を防ぐ。既存の担当/宛先/通知ON-OFFは書き換えない。
+- 関連アカウント/LINEテストと隔離本番ビルド成功。app/lib/componentsの旧origin/SCHEDULE_APP_URL参照は0件。DB/schemaと旧アプリコード変更なし。
+- 旧Vercelプロジェクト削除は不可逆なので、基幹反映/削除内容の確認を済ませて所有者へ最終確認する。共有Neon DB・GitHubソースは削除対象外。

@@ -11,11 +11,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: '送信対象を確認してください（1回50名まで）' }, { status: 400 });
-  const origin = process.env.BIRTH_APP_URL || process.env.SCHEDULE_APP_URL;
+  const origin = process.env.BIRTH_APP_URL || 'https://birth-finance-app.vercel.app';
   if (!origin || !mailConfigured()) return NextResponse.json({ error: 'メール送信設定が未完了です' }, { status: 503 });
   let base: URL;
   try { base = new URL(origin); if (base.protocol !== 'https:') throw new Error(); }
-  catch { return NextResponse.json({ error: 'スケジュールアプリのURL設定を確認してください' }, { status: 503 }); }
+  catch { return NextResponse.json({ error: '基幹アプリのURL設定を確認してください' }, { status: 503 }); }
   const casts = await prisma.cast.findMany({ where: { performanceId: BigInt(id), id: { in: parsed.data.castIds.map(BigInt) } }, include: { performance: { select: { name: true } } } });
   const results: { id: string; name: string; ok: boolean; message: string }[] = [];
   if (casts.length !== new Set(parsed.data.castIds).size || casts.some(c => !c.email || !c.schedulePasswordHash)) {

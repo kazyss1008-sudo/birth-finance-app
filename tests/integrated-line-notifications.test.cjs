@@ -190,3 +190,9 @@ test('notification links point to finance even with a legacy schedule URL settin
  process.env.BIRTH_APP_URL='https://birth-finance-app.vercel.app';process.env.SCHEDULE_APP_URL='https://birth-schedule-app.vercel.app';
  try{const text=line.lineMessages('確認').map(m=>m.text).join('');assert.match(text,/https:\/\/birth-finance-app.vercel.app\/performances/);assert.doesNotMatch(text,/birth-schedule-app/);}finally{if(oldBirth===undefined)delete process.env.BIRTH_APP_URL;else process.env.BIRTH_APP_URL=oldBirth;if(oldSchedule===undefined)delete process.env.SCHEDULE_APP_URL;else process.env.SCHEDULE_APP_URL=oldSchedule;}
 });
+
+
+test('retired schedule sender cannot be selected again',async()=>{
+ const previous={...state.settings};state.settings={...state.settings,schedulerOwner:'finance'};
+ try{const response=await settings.PUT(request({mode:'TEST',schedulerOwner:'schedule',testTargetId:userId,productionTargetId:groupId},'PUT'));assert.equal(response.status,400);assert.equal(state.settings.schedulerOwner,'finance');}finally{state.settings=previous;}
+});

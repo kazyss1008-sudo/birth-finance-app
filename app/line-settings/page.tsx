@@ -87,7 +87,7 @@ export default function LineSettingsPage() {
   }
   return <Shell title="LINE通知設定" subtitle="劇団Birthスケジュール管理 @773bgnjo" actions={!masterId&&<a href={masterId?`/performances/${masterId}/master?section=common`:'/master'} className="secondary">マスタへ戻る</a>}>
     <div className="card" style={{ maxWidth: 800, margin: '0 auto' }}>
-      <h2 className="brand">テストは個人宛、本番は運営グループへ</h2>{message&&<div ref={resultRef} role="status" aria-live="polite" style={{background:"#edf2ff",padding:16,borderRadius:12,lineHeight:1.8,marginBottom:16}}>{message}</div>}<label>定時通知の担当アプリ<select className="select" value={settings.schedulerOwner??'schedule'} onChange={e=>update({schedulerOwner:e.target.value as 'schedule'|'finance'})}><option value="schedule">旧スケジュール管理</option><option value="finance">基幹システム</option></select></label>
+      <h2 className="brand">テストは個人宛、本番は運営グループへ</h2>{message&&<div ref={resultRef} role="status" aria-live="polite" style={{background:"#edf2ff",padding:16,borderRadius:12,lineHeight:1.8,marginBottom:16}}>{message}</div>}<p>定時通知は基幹アプリから配信します。</p>
       <p style={{ lineHeight: 1.8 }}>朝の変更通知はテストモードでは送信しません。「個人宛にテスト送信」は、モードにかかわらず指定した個人宛にだけサンプルを送り、実際の変更履歴は通知済みにしません。</p>
       <p style={{ lineHeight: 1.8 }}>「実際の変更を個人宛にテスト送信」では、前回のテスト以降の差分をキャスト別・稽古日順に送ります。同じ稽古日の修正は最終結果にまとめ、元に戻した変更は省きます。初回は未通知分を対象とし、本番通知の対象は残ります。</p>
       {!loading && (settings.schedulerOwner??'schedule')==='schedule' && <div role="status" style={{background:'#edf2ff',color:'#33476b',padding:16,borderRadius:12,lineHeight:1.8}}>

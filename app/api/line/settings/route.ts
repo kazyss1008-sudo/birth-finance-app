@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 
-const input = z.object({ schedulerOwner: z.enum(['schedule','finance']).optional(), mode: z.enum(['TEST', 'PRODUCTION']),
+const input = z.object({ schedulerOwner: z.literal('finance').optional(), mode: z.enum(['TEST', 'PRODUCTION']),
   testTargetId: z.string().regex(/^U[0-9a-f]{32}$/).nullable(),
   productionTargetId: z.string().regex(/^C[0-9a-f]{32}$/).nullable(),
   rehearsalImageEnabled: z.boolean().optional(),

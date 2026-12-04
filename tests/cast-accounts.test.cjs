@@ -84,7 +84,7 @@ test('invitations require configured mail and report each recipient independentl
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.deepEqual(data.results.map(r => r.ok), [true, false]);
-  assert.ok(state.mailMessages.every(m => m.text.includes('https://schedule.example.com/performances/10/cast\n')));
+  assert.ok(state.mailMessages.every(m => m.text.includes('https://birth-finance-app.vercel.app/performances/10/cast\n')));
   assert.ok(state.mailMessages.every(m => !m.text.includes('/cast/1') && !m.text.includes('/cast/2')));
 });
 

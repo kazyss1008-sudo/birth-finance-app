@@ -66,7 +66,7 @@ export function CastAccounts({ performanceId }: { performanceId: string }) {
   return <section style={{ marginTop: 28, borderTop: '1px solid #e2e8f0', paddingTop: 20 }}>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
       <h3 className="brand" style={{ margin: 0 }}>キャスト設定</h3>
-      <a className="secondary" href="https://birth-schedule-app.vercel.app/line-settings" target="_blank" rel="noopener noreferrer" style={{ whiteSpace: 'nowrap', textDecoration: 'none' }}>LINE通知設定 ↗</a>
+      <a className="secondary" href={`/performances/${performanceId}/master/line-settings`} target="_blank" rel="noopener noreferrer" style={{ whiteSpace: 'nowrap', textDecoration: 'none' }}>LINE通知設定 ↗</a>
     </div>
     <p className="subtitle">更新通知の宛先登録・個人宛テストは「LINE通知設定」から行えます。スケジュールアプリを別のタブで開きます。</p>
     <p className="subtitle">公演共通のログインURL：<a className="brand" href={`/performances/${performanceId}/cast`} target="_blank" rel="noopener noreferrer" style={{ overflowWrap: 'anywhere' }}>{`/performances/${performanceId}/cast`}</a><br />全キャストに同じURLを配布できます。同じ公演では、キャストごとに異なるメールアドレスを登録してください。</p>
