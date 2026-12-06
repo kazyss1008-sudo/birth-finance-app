@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server'),Module=require('node:module');const original=Module._load;
+Module._load=function(id,...args){if(id.endsWith('.module.css'))return {performanceNotice:'performanceNotice'};return original.call(this,id,...args)};global.React=React;
+const {PublicBookingNotice}=require('../components/PublicBookingNotice.tsx');
+test('tour ticket email notice is scoped only to this performance',()=>{const html=renderToStaticMarkup(React.createElement(PublicBookingNotice,{performanceId:'3'}));assert.match(html,/グリーンフェスタツアーチケットをご利用のお客様はお手数ですが、/);assert.match(html,/href="mailto:tac.birth2003@gmail.com"/);assert.match(html,/までメールにてご予約のご連絡をお願いいたします。/);for(const id of ['1','4','30'])assert.equal(renderToStaticMarkup(React.createElement(PublicBookingNotice,{performanceId:id})),'')});

@@ -27,3 +27,5 @@
 
 /* Section headings belong to the fields below them, with a larger break above. */
 .settings>h2{margin:0}.settings>h3{margin:20px 0 0;line-height:1.4}.settings>p{margin:0;line-height:1.7}.settings>.line,.settings>.stageCard{margin:0}
+
+.page .performanceNotice{margin:0;padding:16px 20px;color:#b42318;background:#fff5f5;line-height:1.8;overflow-wrap:anywhere}.performanceNotice a{color:inherit;text-decoration:underline}

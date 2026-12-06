@@ -431,3 +431,17 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - LINE通知画面から担当アプリのプルダウンを外し基幹配信の案内へ変更。APIでもschedulerOwner=scheduleを拒否し、廃止後に旧担当へ戻す事故を防ぐ。既存の担当/宛先/通知ON-OFFは書き換えない。
 - 関連アカウント/LINEテストと隔離本番ビルド成功。app/lib/componentsの旧origin/SCHEDULE_APP_URL参照は0件。DB/schemaと旧アプリコード変更なし。
 - 旧Vercelプロジェクト削除は不可逆なので、基幹反映/削除内容の確認を済ませて所有者へ最終確認する。共有Neon DB・GitHubソースは削除対象外。
+- finance 1d987f9 / Deployment 86YxbHmTkgR9w7hsJB58Gaw92sCC のsuccessを確認。旧依存の解消は本番反映済み。関連20テスト成功。
+- Chromeで旧Vercelプロジェクトsettingsを開いたが「Secure Your Account with 2FA」の設定選択画面。本人操作を依頼中。プロジェクト削除パネル/関連資源はまだ未確認、削除の最終承認も未取得。削除を実行していない。
+- 2026-12-05 所有者が「大丈夫です。お願いします。」と旧Vercelプロジェクトの完全削除を最終承認。birth-schedule-app（prj_aitunCTXZkxWF1WI90NnTvsQnu1p）の削除確認欄を入力しDelete Projectを実行。VercelがprojectDeleted=birth-schedule-app付き一覧へ戻り、birth-finance-appのみ表示されることを確認。
+- 削除後に基幹を再読込し、公演3のスケジュール一覧/登録済み稽古/出欠データが表示されることを確認。共有Neon DB・基幹プロジェクト・GitHubリポジトリは削除していない。旧側環境変数の元の認証情報の失効/ローテーションは行わない（基幹で使用中）。
+- 証跡 /private/tmp/birth-schedule-retired.jpg。旧Vercelアプリは廃止完了。今後は旧側schema同期/ビルド/デプロイ不要。両AGENTS.mdの先頭にも最新優先の廃止記録を追記。運用記録はローカル追記。
+
+## 2026-12-06 公演限定予約案内とキャスト本人パスワード変更
+
+- 公演ID3（今回のLet'sビンボー！）の全取扱予約ページの上部に、指定のグリーンフェスタツアーチケット案内を赤字表示。連絡先はmailtoリンク。他の公演には表示しない。
+- キャスト共通/旧キャスト別ログイン画面に「パスワードを変更」を追加。メール・現在のパスワード・新規/確認を入力し、成功後はパスワード欄を消してログイン画面へ戻す。忘れたパスワードの復旧機能ではなく、現パスワードによる本人確認方式。
+- 新POST /api/cast/change-passwordは公演/メール/任意castIdを既存ログインと同じ範囲で認証し、重複メール・誤認証を拒否。ログインと同じ永続15分試行カウンタを共用。Origin、新規8文字以上/UTF8 72byte上限/確認一致を検証。
+- bcrypt確認/ハッシュ後に管理者編集と同じ公演→キャストの順でロックし、再取得したhash/version/identityを確認してから変更。競合時409。scheduleAuthVersionを増やして旧セッションを無効化し、変更APIから自動ログインはしない。DB/schema変更なし。
+- .envなし隔離コピーで本人変更/他公演/他cast/重複/誤パスワード/Origin/弱い新規/確認不一致/試行制限/管理者再設定競合/旧URLと既存認証、限定案内の計25テスト成功。本番ビルド成功。
+- CUA架空APIの390px画面で赤字・メールリンク、ログイン→変更→不一致→変更完了→空のパスワード欄へ戻る導線を確認。別公演の案内なし、320pxでも横はみ出しなし。画像/private/tmp/birth-tour-notice-mobile.jpg、/private/tmp/birth-cast-password-mobile.jpg。実際のキャスト認証情報/予約/メール/LINEは変更しない。

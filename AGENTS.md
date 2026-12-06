@@ -1,5 +1,9 @@
 # birth-finance-app（劇団Birth 公演収支管理）
 
+> **2026-12-05 旧スケジュールアプリ廃止（以下の過去記録より優先）**
+> Vercelのbirth-schedule-appは本人の最終承認を受け削除済み。現行の運用・LINE・Webhook・Cronはbirth-finance-appのみ。旧URLは廃止。
+> 旧リポジトリは参照用に保持し、今後の変更時に旧側のschema同期・ビルド・push・デプロイは不要。共有Neon DBは引き続き基幹の本番DBなので、旧側の.envやスクリプトを読取/実行しない。旧Vercelプロジェクトを自動で作り直さない。
+
 > このファイルは、過去のAIセッションが失われたため、`HANDOFF.md`・ソース・Git履歴から 2026-10-13 に再構成した引き継ぎ文書です。詳細な仕様・ロジック・過去の罠は **`HANDOFF.md`** を必ず併読すること。
 > AIエージェント（Codex等）は本ファイル `AGENTS.md` を最初に読むこと。新PCでの環境構築手順は `SETUP.md`。
 

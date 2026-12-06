@@ -5,6 +5,7 @@ import Image from 'next/image';
 import styles from './login.module.css';
 import editor from '@/components/ScheduleCards.module.css';
 import { PerformanceSubtitle } from '@/components/PerformanceSubtitle';
+import {CastPasswordChange} from '@/components/CastPasswordChange';
 import { CastNav } from '@/components/CastNav';
 import { ScheduleCards } from '@/components/ScheduleCards';
 
@@ -30,6 +31,8 @@ export default function CastNGPage() {
   const [needsLogin, setNeedsLogin] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordMode,setPasswordMode]=useState(false);
+  const [loginNotice,setLoginNotice]=useState('');
   const [loggingIn, setLoggingIn] = useState(false);
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -164,9 +167,9 @@ export default function CastNGPage() {
           <p className={styles.description}>キャストの皆さまへ<br />こちらは本公演専用のマイページです。<br />スケジュール登録と自分のチケット管理をご利用いただけます。</p>
         </section>
         <section className={`card ${styles.form}`}>
-          <h2 className={styles.formTitle}>キャスト用ログイン</h2>
-          <p className={styles.help}>劇団に登録したメールアドレスと、案内されたパスワードでログインしてください。</p>
-        <form onSubmit={async e => {
+          <h2 className={styles.formTitle}>{passwordMode?'パスワード変更':'キャスト用ログイン'}</h2>
+          {!passwordMode&&<p className={styles.help}>劇団に登録したメールアドレスと、案内されたパスワードでログインしてください。</p>}{loginNotice&&<p role="status">{loginNotice}</p>}
+        {passwordMode?<CastPasswordChange performanceId={perfId} castId={castId} email={email} onDone={address=>{setEmail(address);setPassword('');setPasswordMode(false);setErr('');setLoginNotice('パスワードを変更しました。新しいパスワードでログインしてください。')}} onCancel={()=>setPasswordMode(false)}/>:<form onSubmit={async e => {
           e.preventDefault(); setLoggingIn(true); setErr('');
           await saveQueue.current;
           try {
@@ -190,7 +193,8 @@ export default function CastNGPage() {
             {err && <div className="error-msg" role="alert">{err}</div>}
             <button className="primary" disabled={loggingIn || !perf}>{loggingIn ? 'ログイン中…' : 'ログイン'}</button>
           </div>
-        </form>
+        </form>}
+        {!passwordMode&&<button className="secondary" type="button" disabled={loggingIn||!perf} onClick={()=>{setPassword('');setErr('');setLoginNotice('');setPasswordMode(true)}} style={{marginTop:16}}>パスワードを変更</button>}
         <p className={styles.contact}>パスワードが分からない場合は劇団へお問い合わせください。</p>
         </section>
       </div>
