@@ -445,3 +445,10 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - bcrypt確認/ハッシュ後に管理者編集と同じ公演→キャストの順でロックし、再取得したhash/version/identityを確認してから変更。競合時409。scheduleAuthVersionを増やして旧セッションを無効化し、変更APIから自動ログインはしない。DB/schema変更なし。
 - .envなし隔離コピーで本人変更/他公演/他cast/重複/誤パスワード/Origin/弱い新規/確認不一致/試行制限/管理者再設定競合/旧URLと既存認証、限定案内の計25テスト成功。本番ビルド成功。
 - CUA架空APIの390px画面で赤字・メールリンク、ログイン→変更→不一致→変更完了→空のパスワード欄へ戻る導線を確認。別公演の案内なし、320pxでも横はみ出しなし。画像/private/tmp/birth-tour-notice-mobile.jpg、/private/tmp/birth-cast-password-mobile.jpg。実際のキャスト認証情報/予約/メール/LINEは変更しない。
+- 1f75d0dをmainへpush。Vercel Deployment 8z38anKxq34ZLhjWcfmr3UkwcDdu のsuccessを確認し本番反映完了。旧アプリは廃止済みのため同期/ビルド/デプロイなし。完了記録のみローカル追記。
+
+## 2026-12-07 管理者予約入力の取扱選択・変更
+
+- 管理者の追加/編集フォームには既存の取扱プルダウン（劇団Birth/公演の全キャスト）があり、予約と売上へ保存する処理も既存。選択した取扱を確認画面にも明示し、選択変更後は再確認を挟むよう改善。
+- 管理者によるキャスト間の移管/劇団扱いへの変更で、予約番号と顧客メールを維持し予約・売上のcastId/handledCastNameを更新する回帰検証を追加。他公演の取扱拒否、キャスト/公開予約の取扱改ざん拒否も検証。
+- ticket-service/ticket-access/payment-methodsの30テスト成功。.envを除いた隔離コピーでnext build成功。DB/schema・実予約・メール・LINEの操作なし。

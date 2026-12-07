@@ -4,9 +4,10 @@ const clone=x=>structuredClone(x);
 const stage={id:1n,performanceId:10n,stageDate:new Date('2099-12-20'),startTime:'14:00',capacity:3,stageName:'昼'};
 const p={id:10n,name:'検証公演',venue:'会場',ticketSalesEnabled:true,ticketSalesStart:new Date('2000-01-01'),repeaterEnabled:true,repeaterDiscount:1000,ticketTypes:[{id:'adult',name:'一般',price:3000,active:true}]};
 const cast={id:2n,performanceId:10n,email:'cast@example.invalid',schedulePasswordHash:'hash',scheduleAuthVersion:1,name:'役者'};
+const handlers=[cast,{...cast,id:3n,name:'別の役者'},{...cast,id:4n,performanceId:11n,name:'別公演の役者'}];
 const db={
  $queryRaw:async(strings,...values)=>{state.locks++;if(strings.join('').includes('MAX(SUBSTRING(number')){const pattern=new RegExp(values[0]);const numbers=state.reservations.map(r=>pattern.exec(r.number)?.[1]).filter(Boolean).map(Number);return [{next:Math.max(0,...numbers)+1}]}},
- performance:{findUnique:async()=>p},cast:{findUnique:async()=>cast,findFirst:async({where})=>where.id===cast.id?cast:null},
+ performance:{findUnique:async()=>p},cast:{findUnique:async()=>cast,findFirst:async({where})=>handlers.find(c=>c.id===where.id&&c.performanceId===where.performanceId)??null},
  performanceStage:{findFirst:async({where})=>where.id===1n?stage:{...stage,id:where.id,stageDate:new Date('2000-01-01')}},
  reservation:{
  findUnique:async({where})=>clone(state.reservations.find(r=>Object.entries(where).every(([k,v])=>r[k]===v))??null),
@@ -24,6 +25,25 @@ const {saveBooking,actorFor}=require('../lib/tickets/service.ts');const {mailTex
 const admin={kind:'admin',id:'1',castId:null};const actor={kind:'cast',id:'2',castId:2n,version:1};const publicActor={kind:'public',id:'public',castId:null};
 const input=(extra={})=>({requestKey:crypto.randomUUID(),stageId:'1',customerName:'テスト',email:'customer@example.invalid',lines:[{ticketTypeId:'adult',quantity:2,repeater:true}],...extra});
 beforeEach(()=>{state={reservations:[],history:[],mails:[],sales:{},locks:0,legacy:0};process.env.TICKETS_PUBLIC_ENABLED='true';stage.capacity=3;});
+test('admin handler selection and reassignment update the booking and sales without changing its number or email',async()=>{
+ const created=await saveBooking(10n,admin,input({castId:'2'}));
+ assert.equal(created.castId,2n);assert.equal(state.sales[created.id].handledCastName,'役者');
+ // Include public bookings: their customer email and original booking number must survive reassignment.
+ state.reservations[0].email='customer@example.invalid';state.reservations[0].source='予約ページ';
+ const moved=await saveBooking(10n,admin,input({castId:'3',version:1,lines:created.lines}),created.id);
+ assert.equal(moved.castId,3n);assert.equal(moved.number,created.number);assert.equal(moved.email,'customer@example.invalid');
+ assert.equal(state.sales[created.id].castId,3n);assert.equal(state.sales[created.id].handledCastName,'別の役者');assert.equal(state.sales[created.id].salesAmount,4000);
+ const birth=await saveBooking(10n,admin,input({castId:null,version:2,lines:moved.lines}),created.id);
+ assert.equal(birth.castId,null);assert.equal(state.sales[created.id].castId,null);assert.equal(state.sales[created.id].handledCastName,'劇団Birth');assert.equal(state.history.length,3);
+});
+test('handler selection rejects another performance and cannot be overridden by cast or public callers',async()=>{
+ await assert.rejects(saveBooking(10n,admin,input({castId:'4'})),/取扱キャストがありません/);
+ assert.equal(state.reservations.length,0);assert.equal(Object.keys(state.sales).length,0);
+ const own=await saveBooking(10n,actor,input({castId:'3',lines:[{ticketTypeId:'adult',quantity:1,repeater:false}]}));
+ assert.equal(own.castId,2n);
+ const publicBooking=await saveBooking(10n,publicActor,input({castId:'3'}));
+ assert.equal(publicBooking.castId,null);
+});
 test('concurrent booking capacity and duplicate replay preserve one ledger and projection',async()=>{
  const data=input();const results=await Promise.allSettled([saveBooking(10n,publicActor,data),saveBooking(10n,publicActor,input())]);
  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(state.reservations.length,1);assert.equal(state.mails.length,1);
