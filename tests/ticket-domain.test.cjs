@@ -24,7 +24,7 @@ test('sale start inclusive; JST midnight exclusive across host timezones',()=>{
  assert.throws(()=>assertWindow(false,start,[stage,new Date('2026-12-21')],new Date('2026-12-19T15:00:00Z')));
 });
 test('client amounts cannot override trusted snapshot; invalid quantities rejected',()=>{
- const b={requestKey:crypto.randomUUID(),stageId:'1',customerName:'テスト',email:'test@example.invalid',lines:[{ticketTypeId:'adult',quantity:1,repeater:false,basePrice:1,discount:99999}]};
+ const b={requestKey:crypto.randomUUID(),stageId:'1',customerName:'テスト',customerKana:'テスト',email:'test@example.invalid',lines:[{ticketTypeId:'adult',quantity:1,repeater:false,basePrice:1,discount:99999}]};
  const input=bookingInput.parse(b);assert.equal(input.lines[0].basePrice,undefined);
  assert.equal(totals(snapshotLines(input.lines,[],types,true,1000)).amount,3500);
  assert.throws(()=>bookingInput.parse({...b,lines:[{...b.lines[0],quantity:0}]}));

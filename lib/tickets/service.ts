@@ -43,6 +43,9 @@ async function nextReservationNumber(tx: Prisma.TransactionClient, stage: {stage
 }
 export async function saveBooking(performanceId: bigint, actor: Actor, raw: unknown, reservationId?: string) {
     const input = bookingInput.parse(raw);
+    return saveParsedBooking(performanceId, actor, input, reservationId);
+}
+async function saveParsedBooking(performanceId: bigint, actor: Actor, input: ReturnType<typeof bookingInput.parse>, reservationId?: string) {
     if (actor.kind === 'public' && !input.email)
         throw new TicketError('メールアドレスを入力してください');
     if (actor.kind !== 'admin') {
@@ -120,7 +123,7 @@ export async function mutateBooking(tx: Prisma.TransactionClient, performanceId:
     const externalKey = old?.externalKey ?? (input.externalNumber ? `${performanceId}:${imported?.source ?? source}:${input.externalNumber}` : null);
     if (!old && externalKey && await tx.reservation.findUnique({ where: { externalKey } }))
         throw new TicketError('同じ経路・外部予約番号が登録済みです', 409);
-    const data = { ...payment, ...(imported ? { importSource: imported.source } : {}), stageId: stage.id, castId, source, externalKey, customerName: input.customerName, email: !imported && actor.kind !== 'public' ? (old?.email ?? '') : input.email, phone: input.phone, note: input.note, cancelled: input.cancelled };
+    const data = { ...payment, ...(imported ? { importSource: imported.source } : {}), stageId: stage.id, castId, source, externalKey, customerName: input.customerName, customerKana: input.customerKana, email: !imported && actor.kind !== 'public' ? (old?.email ?? '') : input.email, phone: input.phone, note: input.note, cancelled: input.cancelled };
     if (old)
         await tx.reservationLine.deleteMany({ where: { reservationId: old.id } });
     const cleanLines = lines.map(l => ({ ticketTypeId: l.ticketTypeId, name: l.name, basePrice: l.basePrice, discount: l.discount, repeater: l.repeater, quantity: l.quantity }));
@@ -133,7 +136,7 @@ export async function mutateBooking(tx: Prisma.TransactionClient, performanceId:
     else {
         // Existing finance displays wall-clock timestamps via UTC getters; preserve that convention here.
         const visitedAt = new Date(`${stage.stageDate.toISOString().slice(0, 10)}T${stage.startTime}:00Z`);
-        const sale = { performanceId, castId, handledCastName: cast?.name ?? '劇団Birth', ticketCount: sum.quantity, salesAmount: sum.amount, visitedAt, sourceRowNo: 0, reservationNo: saved.number, ticketType: [...new Set(lines.map(l => l.name + (l.repeater ? '/リピーター割引' : '')))].join('・').slice(0, 100), paymentMethod: payment.paymentMethodName, paymentZero: payment.paymentZero, paymentPrepaid: payment.paymentPrepaid, customerName: saved.customerName, note: saved.note };
+        const sale = { performanceId, castId, handledCastName: cast?.name ?? '劇団Birth', ticketCount: sum.quantity, salesAmount: sum.amount, visitedAt, sourceRowNo: 0, reservationNo: saved.number, ticketType: [...new Set(lines.map(l => l.name + (l.repeater ? '/リピーター割引' : '')))].join('・').slice(0, 100), paymentMethod: payment.paymentMethodName, paymentZero: payment.paymentZero, paymentPrepaid: payment.paymentPrepaid, customerName: saved.customerName, customerKana: saved.customerKana, note: saved.note };
         await tx.sale.upsert({ where: { reservationId: saved.id }, create: { ...sale, reservationId: saved.id }, update: sale });
     }
     if (!old && !imported && saved.email)
@@ -148,10 +151,11 @@ export async function cancelBooking(performanceId: bigint, actor: Actor, id: str
     if (!current || current.performanceId !== performanceId || (actor.kind === 'cast' && current.castId !== actor.castId))
         throw new TicketError('予約がありません', 404);
     if (current.deletedAt) throw new TicketError('この予約は削除済みです', 410);
-    return saveBooking(performanceId, actor, {
+    // Cancellation must remain possible for bookings made before kana became required.
+    return saveParsedBooking(performanceId, actor, {
         requestKey: current.requestKey, version, stageId: String(current.stageId),
         castId: current.castId ? String(current.castId) : null,
-        customerName: current.customerName, email: current.email, phone: current.phone, note: current.note,
+        customerName: current.customerName, customerKana: current.customerKana ?? '', email: current.email, phone: current.phone, note: current.note, source: current.source,
         lines: current.lines.map(line => ({ id: line.id, ticketTypeId: line.ticketTypeId ?? '', quantity: line.quantity, repeater: line.repeater })),
         cancelled: true,
     }, id);

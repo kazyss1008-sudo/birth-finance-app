@@ -425,6 +425,7 @@ model Reservation {
   requestKey String @unique @map("request_key")
   requestHash String @map("request_hash")
   customerName String @map("customer_name")
+  customerKana String @default("") @map("customer_kana") @db.VarChar(200)
   email String
   phone String @default("")
   note String @default("")

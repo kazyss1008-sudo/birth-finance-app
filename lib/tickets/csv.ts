@@ -21,6 +21,7 @@ export async function importTicketCsv(pid: bigint, actor: Actor, text: string, s
             stageId: string;
             castId: string | null;
             name: string;
+            kana: string;
             email: string;
             note: string;
             lines: Snapshot[];
@@ -48,9 +49,9 @@ export async function importTicketCsv(pid: bigint, actor: Actor, text: string, s
             if (cast === undefined)
                 throw new TicketError(`${r.rowNo}行：取扱窓口が一致しません`);
             const key = `${pid}:${source}:${r.reservationNo}`;
-            const g = groups.get(key) ?? { number: r.reservationNo, stageId: String(matches[0].id), castId: cast ? String(cast.id) : null, name: r.customerName ?? 'お名前未登録', email: String(r.raw['メールアドレス'] ?? '').trim(), note: r.note ?? '', lines: [] };
-            if (g.stageId !== String(matches[0].id) || g.castId !== (cast ? String(cast.id) : null) || g.name !== (r.customerName ?? 'お名前未登録'))
-                throw new TicketError(`${r.rowNo}行：同じ予約Noの公演回・取扱・名前が異なります`);
+            const g = groups.get(key) ?? { number: r.reservationNo, stageId: String(matches[0].id), castId: cast ? String(cast.id) : null, name: r.customerName ?? 'お名前未登録', kana: r.customerKana ?? '', email: String(r.raw['メールアドレス'] ?? '').trim(), note: r.note ?? '', lines: [] };
+            if (g.stageId !== String(matches[0].id) || g.castId !== (cast ? String(cast.id) : null) || g.name !== (r.customerName ?? 'お名前未登録') || g.kana !== (r.customerKana ?? ''))
+                throw new TicketError(`${r.rowNo}行：同じ予約Noの公演回・取扱・名前・フリガナが異なります`);
             // Legacy CSV has no reliable base price/discount fields. Preserve the exact total;
             // remainder yen become a separate card, never infer discount from a ticket name.
             const explicit = ['基本単価', '割引額', 'リピーター割引'].some(k => r.raw[k] !== undefined);
@@ -86,7 +87,7 @@ export async function importTicketCsv(pid: bigint, actor: Actor, text: string, s
         if (confirmation !== token)
             throw new TicketError('取込内容または予約が変わりました。もう一度確認してください', 409);
         for (const g of plan) {
-            await mutateBooking(tx, pid, actor, { requestKey: randomUUID(), version: g.version, stageId: g.stageId, castId: g.castId, source, externalNumber: g.number, customerName: g.name, email: g.email, phone: '', note: g.note, lines: [], cancelled: g.cancelled }, token, g.id, { source, lines: g.lines });
+            await mutateBooking(tx, pid, actor, { requestKey: randomUUID(), version: g.version, stageId: g.stageId, castId: g.castId, source, externalNumber: g.number, customerName: g.name, customerKana: g.kana, email: g.email, phone: '', note: g.note, lines: [], cancelled: g.cancelled }, token, g.id, { source, lines: g.lines });
         }
         return { ok: true, count: plan.length };
     }, { maxWait: 10000, timeout: 60000 });

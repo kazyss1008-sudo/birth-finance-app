@@ -23,8 +23,27 @@ const db={
 Module._load=function(id,...args){if(id==='@/lib/prisma')return {prisma:db};if(id==='@/lib/auth')return {getSessionUser:async()=>state.admin};if(id==='@/lib/cast-auth')return {getCastSession:async()=>state.cast};return original.call(this,id,...args)};
 const {saveBooking,actorFor}=require('../lib/tickets/service.ts');const {mailText}=require('../lib/tickets/notification.ts');
 const admin={kind:'admin',id:'1',castId:null};const actor={kind:'cast',id:'2',castId:2n,version:1};const publicActor={kind:'public',id:'public',castId:null};
-const input=(extra={})=>({requestKey:crypto.randomUUID(),stageId:'1',customerName:'テスト',email:'customer@example.invalid',lines:[{ticketTypeId:'adult',quantity:2,repeater:true}],...extra});
+const input=(extra={})=>({requestKey:crypto.randomUUID(),stageId:'1',customerName:'テスト',customerKana:'テスト',email:'customer@example.invalid',lines:[{ticketTypeId:'adult',quantity:2,repeater:true}],...extra});
 beforeEach(()=>{state={reservations:[],history:[],mails:[],sales:{},locks:0,legacy:0};process.env.TICKETS_PUBLIC_ENABLED='true';stage.capacity=3;});
+test('kana is required for every booking entry point and edits update the sales projection',async()=>{
+ for(const who of [publicActor,actor,admin]){
+  for(const customerKana of [undefined,'',' \u3000 ']){
+   await assert.rejects(saveBooking(10n,who,input({customerKana})));assert.equal(state.reservations.length,0);
+  }
+ }
+ const created=await saveBooking(10n,publicActor,input({customerKana:'  ヤマダ タロウ  '}));
+ assert.equal(created.customerKana,'ヤマダ タロウ');assert.equal(state.sales[created.id].customerKana,'ヤマダ タロウ');
+ const edited=await saveBooking(10n,admin,input({version:created.version,customerKana:'ヤマダ ハナコ',lines:created.lines}),created.id);
+ assert.equal(edited.customerKana,'ヤマダ ハナコ');assert.equal(state.sales[created.id].customerKana,'ヤマダ ハナコ');
+ assert.equal(edited.number,created.number);assert.equal(edited.email,created.email);
+});
+test('legacy bookings without kana can still be cancelled, but normal edits require kana',async()=>{
+ const {cancelBooking}=require('../lib/tickets/service.ts');
+ const r=await saveBooking(10n,actor,input());state.reservations[0].customerKana='';
+ await assert.rejects(saveBooking(10n,actor,input({version:1,customerKana:'',lines:r.lines}),r.id));
+ const cancelled=await cancelBooking(10n,actor,r.id,1);
+ assert.equal(cancelled.cancelled,true);assert.equal(cancelled.customerKana,'');assert.equal(Object.keys(state.sales).length,0);
+});
 test('admin handler selection and reassignment update the booking and sales without changing its number or email',async()=>{
  const created=await saveBooking(10n,admin,input({castId:'2'}));
  assert.equal(created.castId,2n);assert.equal(state.sales[created.id].handledCastName,'役者');

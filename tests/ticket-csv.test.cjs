@@ -4,6 +4,12 @@ Module._load=function(id,...args){if(id==='@/lib/prisma')return{prisma:{$transac
 const {importTicketCsv}=require('../lib/tickets/csv.ts');const actor={kind:'admin',id:'1'};
 const header='取扱窓口,枚数,合計額,公演日時,予約No,チケット名称,名前';const row='Web,3,1000,2099/12/20 14:00,external1,通常[自由],検証';
 beforeEach(()=>{records=[];changes=[];legacy=0});
+test('CSV kana survives import; historical CSVs without the column remain usable',async()=>{
+ const csv=header+',フリガナ\n'+row+',ケンショウ';const p=await importTicketCsv(10n,actor,csv,'外部A');
+ await importTicketCsv(10n,actor,csv,'外部A',p.token);assert.equal(changes[0].input.customerKana,'ケンショウ');
+ const oldCsv=header+'\n'+row;const old=await importTicketCsv(10n,actor,oldCsv,'外部B');
+ await importTicketCsv(10n,actor,oldCsv,'外部B',old.token);assert.equal(changes[1].input.customerKana,'');
+});
 test('preview is read-only, legacy odd totals preserved, reimport updates only same external key',async()=>{const csv=header+'\n'+row;const preview=await importTicketCsv(10n,actor,csv,'外部A');assert.equal(changes.length,0);assert.equal(preview.preview[0].amount,1000);assert.equal(preview.preview[0].quantity,3);await importTicketCsv(10n,actor,csv,'外部A',preview.token);assert.equal(records.length,1);const again=await importTicketCsv(10n,actor,csv,'外部A');assert.equal(again.preview[0].action,'更新');await importTicketCsv(10n,actor,csv,'外部A',again.token);assert.equal(records.length,1);assert.equal(changes.at(-1).id,records[0].id)});
 test('manual duplicate, legacy overlap and duplicate rows abort before any mutations',async()=>{const csv=header+'\n'+row;records.push({id:'manual',externalKey:'10:外部A:external1',importSource:null,version:1});await assert.rejects(importTicketCsv(10n,actor,csv,'外部A'),/手入力済み/);records=[];legacy=1;await assert.rejects(importTicketCsv(10n,actor,csv,'外部A'),/従来CSV/);legacy=0;await assert.rejects(importTicketCsv(10n,actor,csv+'\n'+row,'外部A'),/重複/);assert.equal(changes.length,0)});
 test('modified preview is rejected and missing rows never imply deletion',async()=>{records.push({id:'omitted',externalKey:'10:外部A:omitted',importSource:'外部A',version:2});const csv=header+'\n'+row;const p=await importTicketCsv(10n,actor,csv,'外部A');await assert.rejects(importTicketCsv(10n,actor,csv.replace(',1000,',',999,'),'外部A',p.token),/もう一度確認/);assert.equal(changes.length,0);await importTicketCsv(10n,actor,csv,'外部A',p.token);assert.ok(records.some(r=>r.id==='omitted'));});

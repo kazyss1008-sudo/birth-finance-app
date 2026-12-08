@@ -5,7 +5,7 @@ export const bookingInput = z.object({
     requestKey: z.string().uuid(), version: z.number().int().positive().optional(),
     stageId: z.string().regex(/^\d+$/), castId: z.string().regex(/^\d+$/).nullable().optional(),
     source: z.string().trim().min(1).max(60).default('代理予約'), externalNumber: z.string().trim().max(100).optional(),
-    customerName: z.string().trim().min(1).max(200), email: z.union([z.string().email().max(254), z.literal('')]),
+    customerName: z.string().trim().min(1).max(200), customerKana: z.string().trim().min(1, 'フリガナを入力してください').max(200), email: z.union([z.string().email().max(254), z.literal('')]),
     phone: z.string().max(50).default(''), note: z.string().max(2000).default(''),
     lines: z.array(lineInput).min(1).max(30), cancelled: z.boolean().default(false),
 });
