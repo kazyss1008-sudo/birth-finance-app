@@ -461,3 +461,9 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - 既存未入力予約もキャンセルできるよう、キャンセル専用経路では保存済み情報を用いる。編集フォーム内キャンセルも専用actionを利用し、未保存のフォーム内容で上書きしない。所有権/期限/バージョン検証は共通処理を維持。
 - CSV取込も既存フリガナ列を予約/売上へ継承。フリガナ列なしの過去CSV取込は従来通り利用可。
 - .envなし隔離環境でprisma validate/generate、全138テスト、next build成功。390px架空APIで公開の必須入力ブロック/確認表示、管理者編集の既存値/変更送信、キャスト追加の必須欄/確認を確認。横はみ出しなし。画像/private/tmp/birth-kana-mobile.jpg。実予約・メール・LINEへのテスト操作なし。
+- bfd4dbbをmainへpush。Vercel Deployment AzmH5P7M6HdxDRWMwA8C8K7XQjLK のsuccessを確認し、migrationを含む本番反映完了。
+
+## 2026-12-08 フリガナ欄の入力例を削除
+
+- 共通予約フォームのフリガナ欄からplaceholder「ヤマダ タロウ」を削除。公開/管理者/キャスト全てに適用し、required/maxLengthや保存処理は維持。
+- 隔離環境で3種のフォーム出力にplaceholderがなくrequiredがあることを確認。next build成功。DB/schema変更なし。

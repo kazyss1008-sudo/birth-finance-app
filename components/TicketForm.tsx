@@ -48,7 +48,7 @@ export function TicketForm({performance:p, initial, admin=false, proxy=false, ca
  </section>})}
  <button type="button" onClick={()=>{setLines(a=>[...a,fresh()]);setReview(false);}} disabled={lines.length>=30||!p.ticketTypes.some(t=>t.active)}>チケットを追加</button>
  <label><span>お名前<span className={styles.requiredMark} aria-hidden="true">*</span></span><input value={name} onChange={e=>{setName(e.target.value);setReview(false);}} required maxLength={200} autoComplete="name"/></label>
- <label><span>フリガナ<span className={styles.requiredMark} aria-hidden="true">*</span></span><input value={kana} onChange={e=>{setKana(e.target.value);setReview(false);}} required maxLength={200} placeholder="ヤマダ タロウ"/></label>
+ <label><span>フリガナ<span className={styles.requiredMark} aria-hidden="true">*</span></span><input value={kana} onChange={e=>{setKana(e.target.value);setReview(false);}} required maxLength={200}/></label>
  {!proxy&&<label><span>メールアドレス<span className={styles.requiredMark} aria-hidden="true">*</span></span><input type="email" value={email} onChange={e=>{setEmail(e.target.value);setReview(false);}} required={!proxy} maxLength={254} autoComplete="email"/></label>}
  {proxy&&initial?.email&&<div className={styles.line}><strong>メールアドレス</strong><p>{initial.email}</p></div>}
  {proxy&&<label>支払方法<select value={paymentId} onChange={e=>{setPaymentId(e.target.value);setReview(false)}}><option value="">当日精算</option>{paymentOptions.map(m=><option key={m.id} value={m.id}>{m.id===initial?.paymentMethodId?(initial.paymentMethodName??m.name):m.name}</option>)}{initial?.paymentMethodId&&!paymentOptions.some(m=>m.id===initial.paymentMethodId)&&<option value={initial.paymentMethodId}>{initial.paymentMethodName}（登録済みの設定を維持）</option>}</select></label>}
