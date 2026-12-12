@@ -1,8 +1,8 @@
 import {prisma} from '@/lib/prisma';
 import {pushLineMessages} from '@/lib/line';
 import {japanDay,isEveningDeliveryWindow} from '@/lib/rehearsal-report';
-import {rehearsalNoticeText,noticeMessages} from './rehearsal-notice-text';
-const query=(performanceId:bigint,day:string)=>({where:{performanceId,date:new Date(day+'T00:00:00Z')},include:{room:{include:{facility:true}}},orderBy:[{startTime:'asc' as const},{id:'asc' as const}]});
+import {noticeMessages} from './rehearsal-notice-text';
+import {performanceRehearsalNoticeText} from './rehearsal-notice-content';
 export async function sendPerformanceRehearsalNotices(owner:'finance'|'schedule'){
  const now=new Date();if(!isEveningDeliveryWindow(now))return {sent:0,failed:0};
  const global=await prisma.lineNotificationSetting.findUnique({where:{id:1}});
@@ -15,8 +15,8 @@ export async function sendPerformanceRehearsalNotices(owner:'finance'|'schedule'
   const key={performanceId:config.performanceId,day};
   let delivery=await prisma.rehearsalNoticeDelivery.findUnique({where:{performanceId_day:key}});
   if(delivery?.sentAt)continue;
-  if(!delivery){const rows=await prisma.rehearsal.findMany(query(config.performanceId,day));if(!rows.length)continue;
-   const text=rehearsalNoticeText(rows);noticeMessages(text);
+  if(!delivery){const text=await performanceRehearsalNoticeText(config.performanceId,day);if(!text)continue;
+   noticeMessages(text);
    delivery=await prisma.rehearsalNoticeDelivery.upsert({where:{performanceId_day:key},create:{...key,recipient:target,text},update:{}});
   }
   if(delivery.sentAt)continue;
@@ -24,8 +24,8 @@ export async function sendPerformanceRehearsalNotices(owner:'finance'|'schedule'
   const current=await prisma.rehearsalNoticeSetting.findUnique({where:{performanceId:config.performanceId}});
   const currentGlobal=await prisma.lineNotificationSetting.findUnique({where:{id:1}});
   if(!current?.enabled||current.targetId!==target||(currentGlobal?.schedulerOwner??'schedule')!==owner||!isEveningDeliveryWindow(new Date())||japanDay(new Date(),1)!==day)continue;
-  const rows=await prisma.rehearsal.findMany(query(config.performanceId,day));
-  if(!rows.length||rehearsalNoticeText(rows)!==delivery.text)throw new Error('未送信の稽古案内が変更されました');
+  const text=await performanceRehearsalNoticeText(config.performanceId,day);
+  if(!text||text!==delivery.text)throw new Error('未送信の稽古案内が変更されました');
   await pushLineMessages(target,noticeMessages(delivery.text),`performance-rehearsal/${config.performanceId}/${day}`);
   await prisma.rehearsalNoticeDelivery.update({where:{id:delivery.id},data:{sentAt:new Date()}});sent++;
  }catch{failed++;console.error('Performance rehearsal notice failed',{performanceId:String(config.performanceId)});}}

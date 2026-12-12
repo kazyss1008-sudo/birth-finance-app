@@ -2,7 +2,7 @@ import {prisma} from '@/lib/prisma';
 import {getSessionUser} from '@/lib/auth';
 import {reply,failure,checkOrigin} from '@/lib/rehearsal-http';
 import {japanDay} from '@/lib/rehearsal-report';
-import {rehearsalNoticeText} from '@/lib/rehearsal-notice-text';
+import {performanceRehearsalNoticeText} from '@/lib/rehearsal-notice-content';
 import {z} from 'zod';
 type Ctx={params:Promise<{id:string}>};
 export async function GET(_req:Request,{params}:Ctx){
@@ -14,7 +14,7 @@ export async function GET(_req:Request,{params}:Ctx){
   prisma.lineNotificationSetting.findUnique({where:{id:1}}),
   prisma.rehearsal.findFirst({where:{performanceId:pid,date:{gte:new Date(japanDay(new Date(),1))}},orderBy:[{date:'asc'},{startTime:'asc'}]})
  ]);
- let preview=null;if(next){const rows=await prisma.rehearsal.findMany({where:{performanceId:pid,date:next.date},include:{room:{include:{facility:true}}},orderBy:[{startTime:'asc'},{id:'asc'}]});try{preview={date:next.date.toISOString().slice(0,10),text:rehearsalNoticeText(rows)}}catch{preview={date:next.date.toISOString().slice(0,10),text:'稽古場・開始時刻を設定すると本文を確認できます。'}}}
+ let preview=null;if(next){const day=next.date.toISOString().slice(0,10);try{const text=await performanceRehearsalNoticeText(pid,day);if(text)preview={date:day,text};}catch{preview={date:day,text:'稽古場・開始時刻を設定すると本文を確認できます。'}}}
  return reply({setting:setting??{enabled:false,targetId:null},destinations,owner:global?.schedulerOwner??'schedule',preview});
  }catch(e){return failure(e);}
 }
