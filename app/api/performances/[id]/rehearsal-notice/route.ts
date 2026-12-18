@@ -8,14 +8,16 @@ type Ctx={params:Promise<{id:string}>};
 export async function GET(_req:Request,{params}:Ctx){
  if(!await getSessionUser())return Response.json({error:'ログインしてください'},{status:401});
  try{const pid=BigInt((await params).id);const performance=await prisma.performance.findUnique({where:{id:pid},select:{id:true}});if(!performance)return Response.json({error:'公演がありません'},{status:404});
- const [setting,destinations,global,next]=await Promise.all([
+ const tomorrow=japanDay(new Date(),1);
+ const [setting,destinations,global,next,delivery]=await Promise.all([
   prisma.rehearsalNoticeSetting.findUnique({where:{performanceId:pid}}),
   prisma.lineDestination.findMany({where:{type:'group'},select:{id:true,name:true},orderBy:{name:'asc'}}),
   prisma.lineNotificationSetting.findUnique({where:{id:1}}),
-  prisma.rehearsal.findFirst({where:{performanceId:pid,date:{gte:new Date(japanDay(new Date(),1))}},orderBy:[{date:'asc'},{startTime:'asc'}]})
+  prisma.rehearsal.findFirst({where:{performanceId:pid,date:{gte:new Date(tomorrow)}},orderBy:[{date:'asc'},{startTime:'asc'}]}),
+  prisma.rehearsalNoticeDelivery.findUnique({where:{performanceId_day:{performanceId:pid,day:tomorrow}},select:{day:true,sentAt:true}}),
  ]);
  let preview=null;if(next){const day=next.date.toISOString().slice(0,10);try{const text=await performanceRehearsalNoticeText(pid,day);if(text)preview={date:day,text};}catch{preview={date:day,text:'稽古場・開始時刻を設定すると本文を確認できます。'}}}
- return reply({setting:setting??{enabled:false,targetId:null},destinations,owner:global?.schedulerOwner??'schedule',preview});
+ return reply({setting:setting??{enabled:false,targetId:null},destinations,owner:global?.schedulerOwner??'schedule',preview,delivery});
  }catch(e){return failure(e);}
 }
 export async function PUT(req:Request,{params}:Ctx){

@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const Module=require('node:module');const original=Module._load;
 const event=(date,facilityId,performanceId=1n)=>({date:new Date(date),performanceId,startTime:'13:00',location:'',room:{name:'和室',facilityId,facility:{id:facilityId,name:facilityId==='f1'?'最終施設':'初回施設',mapUrl:null}}});
 const calendar=[event('2026-12-01','f1'),event('2027-01-01','f1'),event('2027-01-01','f2'),event('2027-01-03','f2'),event('2027-02-01','f1',2n)];
-const db={performance:{findUnique:async()=>({id:1n})},rehearsalNoticeSetting:{findUnique:async()=>null},lineDestination:{findMany:async()=>[]},lineNotificationSetting:{findUnique:async()=>({schedulerOwner:'finance'})},rehearsal:{findFirst:async()=>calendar[1],findMany:async q=>{assert.equal(q.where.performanceId,1n);return calendar.filter(r=>r.performanceId===q.where.performanceId)}}};
+const db={rehearsalNoticeDelivery:{findUnique:async()=>null},performance:{findUnique:async()=>({id:1n})},rehearsalNoticeSetting:{findUnique:async()=>null},lineDestination:{findMany:async()=>[]},lineNotificationSetting:{findUnique:async()=>({schedulerOwner:'finance'})},rehearsal:{findFirst:async()=>calendar[1],findMany:async q=>{assert.equal(q.where.performanceId,1n);return calendar.filter(r=>r.performanceId===q.where.performanceId)}}};
 Module._load=function(id,...args){if(id==='@/lib/prisma')return{prisma:db};if(id==='@/lib/auth')return{getSessionUser:async()=>({id:1n})};return original.call(this,id,...args)};
 const {GET}=require('../app/api/performances/[id]/rehearsal-notice/route.ts');
 test('preview includes the same performance-specific first and last facility wording as delivery',async()=>{

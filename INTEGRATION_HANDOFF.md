@@ -491,3 +491,12 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - Vercel Hobbyのログ範囲外（20:00-20:10指定がOutside of allowed range）で、当時のHTTPエラー原因は参照できない。LINE管理画面には18/200表示。まだ未着原因を断定しない。
 - 認証済み管理者専用GET /api/performances/{id}/rehearsal-notice/diagnostics?day=YYYY-MM-DD を追加。LINEのquota/consumption/group summary/member countをGETのみで確認し、送信せずに判定材料を取得。トークン・宛先ID・生のエラー本文は返さない。DB書込なし。
 - 隔離環境で全149テストとnext build成功。未認証/不正日付/固定ホスト/不正宛先/ネットワーク失敗/HTTP404/秘匿項目を検証。
+- d7eb927 / Vercel 3U4Epg6DmjJpXffTYAkS4d6yS9Ai のsuccessを確認。既存認証済みChromeで診断APIを実行（GETのみ）。LINE quota limit=200、consumption used=189、残り11。公演グループsummary HTTP200、members/count HTTP200で21人。保存本文/宛先も現在設定と一致。残り枠がグループ全員分に不足することが判明。過去のHTTPステータス自体はログ保持範囲外のため断定しない。
+- LINE管理画面ホームの18/200表示とAPIの月間集計は異なるため、診断では公式Messaging APIのquota/consumptionを根拠とする。診断結果workspace tmp/line-incident-20261218/diagnostic-results.json。今夜の手動共有用にoutput/line/2026-12-19_稽古案内.txtを準備。LINE再送・送信先変更・プラン変更・DB書込は一切なし。
+
+## 2026-12-18 未送信の稽古案内の管理者再送
+
+- 所有者からライトプランへの変更と12/19案内の再送を明示依頼。通常の20時台制限は維持し、管理者設定画面に明日分の既存未送信レコードだけを再送するボタン/APIを追加。
+- 保存された宛先/本文と現在の公演設定/日程の一致、finance担当、通知有効、翌日対象を検証。送信済みならスキップし、元のLINE retry keyを再利用して二重配信を防止。送信成功時だけsent_atを更新。宛先・本文の任意指定は不可。
+- .envなし隔離環境で全テストとnext build成功。時間外再送・再操作・宛先/内容/日付/担当変更・LINE失敗・認証/Originを検証。DB/schema変更なし。
+- LINE管理画面は支払情報入力待ち。プラン変更や実再送はこのコミット時点では未完了。
