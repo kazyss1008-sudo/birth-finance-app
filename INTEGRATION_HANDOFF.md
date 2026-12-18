@@ -482,3 +482,12 @@ CastNavからマイページを削除（スケジュール登録/チケット管
 - 開始時間の後に空行を挟み、所有者指定の初回/最終回文章を追加。施設名のみ差し込み、1日だけの利用は両方を表示。末尾の「明日もよろしくお願いします！」は全ケースで維持。地図未登録時は地図URL行を省略。
 - プレビューとCronが共通の本文取得処理を利用。送信直前の再確認も施設の全利用日程を含めるので、別日の追加/変更で初回/最終回が変わった場合にも古い本文を送信しない。既存の送信先/通知ON-OFF/送信時間/重複送信防止は維持。
 - .envなし隔離環境で全145テストとnext build成功。初回/最終/中間/1日利用/部屋違い/複数枠/施設違い/他公演/地図なし/プレビュー/再試行時の予定変更を検証。DB/schema変更・実LINEテスト送信なし。
+- b5b67d4をmainへpush。Vercel Deployment 694NrWj7NSFHiRJrYXR9qEmHQ4oZ のsuccessを確認し本番反映完了。
+
+## 2026-12-18 稽古案内LINE未着の調査（継続中）
+
+- Neon接続で本番project noisy-base-41506403 / production br-lively-wildflower-a1am2ypg / ep-wandering-credit-a1iizr7uを確認。12/19の公演3案内は12/18 20:03:17.963 JSTに作成済み、sent_at=null。設定enabled、保存宛先と現在宛先は同じ公演グループ。
+- 20:03:18.556に出欠画像は別グループBirthスケジュール通知へ送信済み。公演案内の本文255 UTF-16文字は実際の全稽古日程から再生成した文字列と完全一致。明日の稽古の日程更新は11/29からなく、地図・時刻・施設初回最終メッセージも正常に生成。
+- Vercel Hobbyのログ範囲外（20:00-20:10指定がOutside of allowed range）で、当時のHTTPエラー原因は参照できない。LINE管理画面には18/200表示。まだ未着原因を断定しない。
+- 認証済み管理者専用GET /api/performances/{id}/rehearsal-notice/diagnostics?day=YYYY-MM-DD を追加。LINEのquota/consumption/group summary/member countをGETのみで確認し、送信せずに判定材料を取得。トークン・宛先ID・生のエラー本文は返さない。DB書込なし。
+- 隔離環境で全149テストとnext build成功。未認証/不正日付/固定ホスト/不正宛先/ネットワーク失敗/HTTP404/秘匿項目を検証。
